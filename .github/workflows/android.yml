@@ -1,0 +1,108 @@
+name: Android Build
+
+# Builds one arm64-v8a test APK, runs unit tests and lint, and publishes the
+# APK to a GitHub Release. Every push to main refreshes the release for the
+# current versionName in app/build.gradle.kts. Tags (v*) are used as-is.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to publish (optional, for example v0.1). Leave empty to build only.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools'
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
+      - name: Show installed SDK packages
+        run: sdkmanager --list_installed
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Unit tests
+        run: gradle --no-daemon --stacktrace testDebugUnitTest
+
+      - name: Lint (non-blocking)
+        continue-on-error: true
+        run: gradle --no-daemon lintDebug
+
+      - name: Build test APK
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Prepare APK
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          mkdir -p dist
+          APK="dist/Escape-v${VERSION}-arm64-v8a.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          ls -l "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: escape-v${{ env.VERSION }}-arm64-v8a-apk
+          path: ${{ env.APK_PATH }}
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.release_tag }}" ]; then
+            TAG="${{ inputs.release_tag }}"
+          elif [ "${{ github.ref_name }}" = "main" ]; then
+            TAG="v${VERSION}"
+          else
+            echo "Not a release ref. Skipping release step."
+            exit 0
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --target "$GITHUB_SHA" \
+              --title "Escape $TAG - test build" \
+              --prerelease \
+              --notes-file RELEASE_NOTES.md
+          fi
+          gh release view "$TAG"
