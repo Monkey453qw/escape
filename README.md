@@ -110,11 +110,17 @@ platform in `app/build.gradle.kts` and the workflow.
 ### Build on a computer (optional)
 
 ```bash
-# Needs JDK 17 and Android SDK platform 36 + build-tools 36.0.0.
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
+# Needs JDK 17, Gradle 8.13 and Android SDK platform 36 + build-tools 36.0.0.
+python3 tools/make_icons.py      # renders launcher + adaptive icons
+gradle testDebugUnitTest
+gradle lintDebug
+gradle assembleDebug
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
+
+The launcher icons are generated, not stored in git. `tools/make_icons.py`
+renders them from the locked Escape Frame artwork using only the Python
+standard library. The CI workflow runs it before Gradle.
 
 ## Permissions
 
@@ -151,7 +157,8 @@ app/src/main/java/io/github/monkey453qw/escape/
     EscapePreferences.kt     DataStore preferences (save count, last save)
 app/src/main/assets/www/     Offline test page (HTML, CSS, JS)
 app/src/test/...             JVM unit tests for bridge validation
-tools/make_icons.py          Renders launcher + adaptive icons from the locked artwork
+tools/make_icons.py          Renders launcher + adaptive icons from the locked artwork (run by CI)
+artwork/                     Not in git; icons are generated during the build
 ```
 
 ### JavaScript bridge (version 1, object `EscapeNative`)
@@ -178,7 +185,7 @@ Native-to-page events (delivered to `window.EscapeEvents.emit`):
 
 ## Known limits of v0.1
 
-- Debug-signed test APK, not a production-signed release.
+- Debug-signed, pre-release test APK, not a production-signed release.
 - Only one countdown or call can be pending at a time.
 - The dialer screen, ringtone, lock-screen behavior and vibration come from
   the phone's default Phone app and can differ by manufacturer.
@@ -187,6 +194,8 @@ Native-to-page events (delivered to `window.EscapeEvents.emit`):
 - Notification permission is asked when you first trigger a test call. If it is
   denied, the countdown still works but its notification may be hidden.
 - Unit tests cover bridge validation only. Telecom behavior needs a real phone.
+- The launcher icons are rendered by `tools/make_icons.py` from the locked
+  Escape Frame geometry. They are not cut from a source PNG file.
 
 ## Licence and attribution
 
