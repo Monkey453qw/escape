@@ -77,11 +77,6 @@ class EscapeConnection(
         EscapeCallStateStore.onDisconnected(requestId, "aborted")
     }
 
-    override fun onDestroy() {
-        handler.removeCallbacks(timeoutRunnable)
-        super.onDestroy()
-    }
-
     private fun finish(cause: DisconnectCause) {
         if (finished) return
         finished = true
