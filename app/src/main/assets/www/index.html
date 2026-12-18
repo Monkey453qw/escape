@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Escape</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+
+    <header class="topbar">
+      <h1 class="brand">escape<span class="brand-dot">.</span></h1>
+      <span class="tag">Test build v0.1</span>
+    </header>
+
+    <section class="card" aria-labelledby="engine-title">
+      <div class="card-head">
+        <h2 id="engine-title">Call engine</h2>
+        <span id="phaseBadge" class="badge">idle</span>
+      </div>
+
+      <div class="status-row">
+        <span id="accountDot" class="status-dot" aria-hidden="true"></span>
+        <div class="status-copy">
+          <p id="accountText" class="status-main">Checking calling account…</p>
+          <p id="accountSub" class="status-sub">Phone account: Escape calls</p>
+        </div>
+      </div>
+
+      <p id="accountHint" class="hint" hidden>
+        Turn on <strong>Escape calls</strong> in the list, then come back here.
+        Escape does not need to be your default dialer.
+      </p>
+
+      <button id="enableAccountBtn" class="btn btn-secondary btn-block" type="button">
+        Enable calling account
+      </button>
+    </section>
+
+    <section class="card" aria-labelledby="call-title">
+      <div class="card-head">
+        <h2 id="call-title">Test incoming call</h2>
+      </div>
+
+      <label class="field" for="callerName">
+        <span class="field-label">Caller name</span>
+        <input id="callerName" type="text" maxlength="60" autocomplete="off" spellcheck="false"
+               placeholder="e.g. Mum" enterkeyhint="next">
+      </label>
+
+      <label class="field" for="callerNumber">
+        <span class="field-label">Caller number</span>
+        <input id="callerNumber" type="tel" maxlength="20" inputmode="tel" autocomplete="off"
+               placeholder="e.g. +91 98765 43210" enterkeyhint="done">
+      </label>
+
+      <fieldset class="field field-chips">
+        <legend class="field-label">When should it ring?</legend>
+        <div class="chips" role="radiogroup" aria-label="Delay before the call rings">
+          <button type="button" class="chip" data-delay="5" role="radio" aria-checked="false">5 sec</button>
+          <button type="button" class="chip is-selected" data-delay="10" role="radio" aria-checked="true">10 sec</button>
+          <button type="button" class="chip" data-delay="20" role="radio" aria-checked="false">20 sec</button>
+        </div>
+      </fieldset>
+
+      <p id="countdownLine" class="countdown" hidden></p>
+      <p id="callError" class="error" role="alert" hidden></p>
+
+      <div class="actions">
+        <button id="triggerBtn" class="btn btn-primary" type="button">Test incoming call</button>
+        <button id="cancelBtn" class="btn btn-secondary" type="button" disabled>Cancel countdown</button>
+      </div>
+
+      <p class="hint">
+        Your phone's own dialer shows the call. If nobody answers, it ends after 30 seconds.
+        An answered call stays silent until you end it from the phone's call screen.
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="storage-title">
+      <div class="card-head">
+        <h2 id="storage-title">Local storage test</h2>
+      </div>
+
+      <label class="field" for="docTitle">
+        <span class="field-label">Title</span>
+        <input id="docTitle" type="text" maxlength="120" autocomplete="off" placeholder="Test chat">
+      </label>
+
+      <label class="field" for="docBody">
+        <span class="field-label">Text</span>
+        <textarea id="docBody" rows="3" maxlength="10000"
+                  placeholder="Saved on this device. Survives app restart."></textarea>
+      </label>
+
+      <p id="storageError" class="error" role="alert" hidden></p>
+      <p id="storageStatus" class="hint">Loading saved chat…</p>
+
+      <div class="actions">
+        <button id="saveDocBtn" class="btn btn-primary" type="button">Save test chat</button>
+        <button id="loadDocBtn" class="btn btn-secondary" type="button">Load saved chat</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="log-title">
+      <div class="card-head">
+        <h2 id="log-title">Events</h2>
+        <span id="bridgeTag" class="tag">bridge v1</span>
+      </div>
+      <ul id="eventLog" class="log" aria-live="polite"></ul>
+    </section>
+
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
