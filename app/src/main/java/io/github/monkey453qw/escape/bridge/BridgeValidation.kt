@@ -34,9 +34,10 @@ object BridgeValidation {
      */
     fun normalizeCallerName(raw: String?): String? {
         if (raw == null) return null
+        // Reject control characters (newlines, tabs, null) before collapsing spaces.
+        if (raw.any { it.isISOControl() }) return null
         val name = raw.trim().replace(WHITESPACE, " ")
         if (name.isEmpty() || name.length > MAX_CALLER_NAME) return null
-        if (name.any { it.isISOControl() }) return null
         return name
     }
 
