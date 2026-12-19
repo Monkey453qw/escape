@@ -9,7 +9,6 @@ import io.github.monkey453qw.escape.storage.EscapeDatabase
 import io.github.monkey453qw.escape.storage.EscapePreferences
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -24,7 +23,7 @@ import java.util.zip.ZipOutputStream
 class EscapeBackupManager(private val context: Context) {
 
     private val appContext = context.applicationContext
-    private val database = EscapeDatabase(appContext)
+    private val database = EscapeDatabase.getInstance(appContext)
     private val preferences = EscapePreferences(appContext)
     private val media = EscapeMediaManager(appContext)
 
@@ -80,70 +79,84 @@ class EscapeBackupManager(private val context: Context) {
     }
 
     fun importFrom(uri: Uri): JSONObject {
-        val entries = readZip(uri)
-        val backupBytes = entries["backup.json"]
-            ?: throw BridgeException("invalid_backup", "This ZIP is not an Escape backup.")
-        val backup = try {
-            JSONObject(String(backupBytes, Charsets.UTF_8))
-        } catch (e: Exception) {
-            throw BridgeException("invalid_backup", "The backup description is not valid JSON.")
-        }
-        if (backup.optString("format") != FORMAT || backup.optInt("version", -1) != VERSION) {
-            throw BridgeException("invalid_backup", "This backup version is not supported.")
-        }
-
-        // Validate everything before changing any current data.
-        val projectArr = backup.optJSONArray("projects") ?: JSONArray()
-        if (projectArr.length() > 200) throw BridgeException("invalid_backup", "The backup has too many chats.")
-        val projects = ArrayList<JSONObject>()
-        for (i in 0 until projectArr.length()) {
-            val p = projectArr.optJSONObject(i) ?: throw BridgeException("invalid_backup", "A chat in the backup is invalid.")
-            projects.add(BridgeValidation.parseProject(p))
-        }
-        val presets = BridgeValidation.parsePresets(backup.optJSONArray("presets")?.toString() ?: "[]")
-        val settings = BridgeValidation.parseSettings(backup.optJSONObject("settings")?.toString() ?: "{}")
-        val mediaArr = backup.optJSONArray("media") ?: JSONArray()
-        if (mediaArr.length() > 1000) throw BridgeException("invalid_backup", "The backup has too many media records.")
-        data class Meta(val id: String, val fileName: String, val mime: String, val w: Int, val h: Int, val size: Long)
-        val metas = ArrayList<Meta>()
-        for (i in 0 until mediaArr.length()) {
-            val m = mediaArr.optJSONObject(i) ?: throw BridgeException("invalid_backup", "A media record is invalid.")
-            val id = m.optString("id", "")
-            val fileName = m.optString("fileName", "")
-            if (!BridgeValidation.isValidId(id) || !FILE_NAME.matches(fileName) || fileName.contains("..")) {
-                throw BridgeException("invalid_backup", "A media file name in the backup is invalid.")
+        val tempDir = File(appContext.cacheDir, "backup-import-${System.currentTimeMillis()}")
+        if (!tempDir.mkdirs()) throw BridgeException("invalid_backup", "Could not prepare the import.")
+        try {
+            extractZip(uri, tempDir)
+            val backupFile = File(tempDir, "backup.json")
+            if (!backupFile.isFile) throw BridgeException("invalid_backup", "This ZIP is not an Escape backup.")
+            val backup = try {
+                JSONObject(backupFile.readText(Charsets.UTF_8))
+            } catch (e: Exception) {
+                throw BridgeException("invalid_backup", "The backup description is not valid JSON.")
             }
-            val bytes = entries["media/$fileName"]
-                ?: throw BridgeException("invalid_backup", "The backup is missing a media file.")
-            if (bytes.size > BridgeValidation.MAX_MEDIA_BYTES) {
-                throw BridgeException("invalid_backup", "A media file in the backup is too large.")
+            if (backup.optString("format") != FORMAT || backup.optInt("version", -1) != VERSION) {
+                throw BridgeException("invalid_backup", "This backup version is not supported.")
             }
-            metas.add(Meta(id, fileName, m.optString("mime", "image/jpeg"), m.optInt("width", 0), m.optInt("height", 0), bytes.size.toLong()))
-        }
 
-        // Apply after validation.
-        database.clearProjects()
-        database.clearMedia()
-        media.clearAllFiles()
-        media.mediaDir.mkdirs()
-        for (m in metas) {
-            val bytes = entries["media/${m.fileName}"] ?: continue
-            File(media.mediaDir, m.fileName).writeBytes(bytes)
-            database.upsertMedia(m.id, m.fileName, m.mime, m.w, m.h, m.size)
-        }
-        for (p in projects) database.saveProject(p)
-        database.savePresets(presets)
-        preferences.saveSettingsJson(settings.toString())
-        preferences.setLastProjectId(null)
+            // Validate everything before changing any current data.
+            val projectArr = backup.optJSONArray("projects") ?: JSONArray()
+            if (projectArr.length() > 200) throw BridgeException("invalid_backup", "The backup has too many chats.")
+            val projects = ArrayList<JSONObject>()
+            for (i in 0 until projectArr.length()) {
+                val p = projectArr.optJSONObject(i) ?: throw BridgeException("invalid_backup", "A chat in the backup is invalid.")
+                projects.add(BridgeValidation.parseProject(p))
+            }
+            val presets = BridgeValidation.parsePresets(backup.optJSONArray("presets")?.toString() ?: "[]")
+            val settings = BridgeValidation.parseSettings(backup.optJSONObject("settings")?.toString() ?: "{}")
+            val mediaArr = backup.optJSONArray("media") ?: JSONArray()
+            if (mediaArr.length() > 1000) throw BridgeException("invalid_backup", "The backup has too many media records.")
+            data class Meta(val id: String, val fileName: String, val mime: String, val w: Int, val h: Int, val size: Long)
+            val metas = ArrayList<Meta>()
+            val now = System.currentTimeMillis()
+            val mediaRecords = ArrayList<EscapeDatabase.MediaRecord>()
+            val mediaStaging = File(tempDir, "media")
+            for (i in 0 until mediaArr.length()) {
+                val m = mediaArr.optJSONObject(i) ?: throw BridgeException("invalid_backup", "A media record is invalid.")
+                val id = m.optString("id", "")
+                val fileName = m.optString("fileName", "")
+                if (!BridgeValidation.isValidId(id) || !FILE_NAME.matches(fileName) || fileName.contains("..")) {
+                    throw BridgeException("invalid_backup", "A media file name in the backup is invalid.")
+                }
+                val file = File(mediaStaging, fileName)
+                if (!file.isFile) throw BridgeException("invalid_backup", "The backup is missing a media file.")
+                if (file.length() > BridgeValidation.MAX_MEDIA_BYTES) {
+                    throw BridgeException("invalid_backup", "A media file in the backup is too large.")
+                }
+                val meta = Meta(id, fileName, m.optString("mime", "image/jpeg"), m.optInt("width", 0), m.optInt("height", 0), file.length())
+                metas.add(meta)
+                mediaRecords.add(
+                    EscapeDatabase.MediaRecord(
+                        meta.id, null, meta.fileName, meta.mime, meta.w, meta.h, meta.size, now
+                    )
+                )
+            }
 
-        return JSONObject()
-            .put("projects", projects.size)
-            .put("presets", presets.length())
-            .put("media", metas.size)
+            // Apply: database replace is one transaction, then swap the media files.
+            database.replaceAllFromBackup(projects, presets, mediaRecords)
+            media.clearAllFiles()
+            media.mediaDir.mkdirs()
+            for (m in metas) {
+                val source = File(mediaStaging, m.fileName)
+                val target = File(media.mediaDir, m.fileName)
+                if (!source.renameTo(target)) {
+                    source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+                }
+            }
+            preferences.saveSettingsJson(settings.toString())
+            preferences.setLastProjectId(null)
+
+            return JSONObject()
+                .put("projects", projects.size)
+                .put("presets", presets.length())
+                .put("media", metas.size)
+        } finally {
+            runCatching { tempDir.deleteRecursively() }
+        }
     }
 
-    private fun readZip(uri: Uri): Map<String, ByteArray> {
-        val out = LinkedHashMap<String, ByteArray>()
+    /** Streams a backup ZIP to a temp directory without keeping it in memory. */
+    private fun extractZip(uri: Uri, tempDir: File) {
         var total = 0L
         var count = 0
         val input = appContext.contentResolver.openInputStream(uri)
@@ -161,30 +174,30 @@ class EscapeBackupManager(private val context: Context) {
                     }
                     val allowed = name == "backup.json" || (name.startsWith("media/") && name.indexOf('/', 6) == -1)
                     if (!allowed) throw BridgeException("invalid_backup", "The backup contains an unexpected file.")
+                    val target = if (name == "backup.json") {
+                        File(tempDir, "backup.json")
+                    } else {
+                        val dir = File(tempDir, "media").apply { mkdirs() }
+                        File(dir, name.substring("media/".length))
+                    }
                     val limit = if (name == "backup.json") 20L * 1024L * 1024L else BridgeValidation.MAX_MEDIA_BYTES
-                    val bytes = readLimited(zip, limit)
-                    total += bytes.size
-                    if (total > 250L * 1024L * 1024L) throw BridgeException("invalid_backup", "The backup is too large.")
-                    out[name] = bytes
+                    target.outputStream().use { out ->
+                        val buf = ByteArray(16 * 1024)
+                        var entryBytes = 0L
+                        while (true) {
+                            val n = zip.read(buf)
+                            if (n < 0) break
+                            entryBytes += n
+                            total += n
+                            if (entryBytes > limit) throw BridgeException("invalid_backup", "A file in the backup is too large.")
+                            if (total > 250L * 1024L * 1024L) throw BridgeException("invalid_backup", "The backup is too large.")
+                            out.write(buf, 0, n)
+                        }
+                    }
                     zip.closeEntry()
                 }
             }
         }
-        return out
-    }
-
-    private fun readLimited(input: ZipInputStream, limit: Long): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(16 * 1024)
-        var total = 0L
-        while (true) {
-            val n = input.read(buf)
-            if (n < 0) break
-            total += n
-            if (total > limit) throw BridgeException("invalid_backup", "A file in the backup is too large.")
-            out.write(buf, 0, n)
-        }
-        return out.toByteArray()
     }
 
     companion object {

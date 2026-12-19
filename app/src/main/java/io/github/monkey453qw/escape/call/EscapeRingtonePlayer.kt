@@ -19,20 +19,26 @@ object EscapeRingtonePlayer {
     fun start(context: Context, choice: String, volumePercent: Int, loop: Boolean, respectSystemVolume: Boolean) {
         stop()
         if (choice != "Classic ring" && choice != "Soft pulse") return
+
         val resId = if (choice == "Soft pulse") R.raw.soft_pulse else R.raw.classic_ring
-        val mp = runCatching { MediaPlayer.create(context.applicationContext, resId) }.getOrNull() ?: return
-        runCatching {
-            mp.isLooping = loop
-            val gain = if (respectSystemVolume) 1f else (volumePercent.coerceIn(0, 100) / 100f)
-            mp.setVolume(gain, gain)
+        val appContext = context.applicationContext
+        val mp = MediaPlayer()
+        try {
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
             )
+            appContext.resources.openRawResourceFd(resId).use { afd ->
+                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            }
+            mp.isLooping = loop
+            val gain = if (respectSystemVolume) 1f else (volumePercent.coerceIn(0, 100) / 100f)
+            mp.setVolume(gain, gain)
+            mp.prepare()
             mp.start()
-        }.onFailure {
+        } catch (t: Throwable) {
             runCatching { mp.release() }
             return
         }

@@ -4,12 +4,15 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.exifinterface.media.ExifInterface
 import io.github.monkey453qw.escape.bridge.BridgeException
 import io.github.monkey453qw.escape.bridge.BridgeValidation
 import io.github.monkey453qw.escape.storage.EscapeDatabase
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -24,19 +27,25 @@ import java.util.UUID
 class EscapeMediaManager(private val context: Context) {
 
     private val appContext = context.applicationContext
-    private val database = EscapeDatabase(appContext)
+    private val database = EscapeDatabase.getInstance(appContext)
     val mediaDir: File = File(appContext.filesDir, "media").apply { mkdirs() }
 
     fun storeFromUri(uri: Uri): JSONObject {
         val bytes = readLimited(appContext.contentResolver.openInputStream(uri))
-        return storeBytes(bytes)
+        val mime = appContext.contentResolver.getType(uri)
+        return storeBytes(bytes, mime)
     }
 
     fun storeFromFile(file: File): JSONObject {
         if (file.length() > BridgeValidation.MAX_MEDIA_BYTES) {
             throw BridgeException("media_too_large", "Image must be 10 MB or smaller.")
         }
-        return storeBytes(file.readBytes())
+        val mime = when (file.extension.lowercase()) {
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            else -> null
+        }
+        return storeBytes(file.readBytes(), mime)
     }
 
     private fun readLimited(input: InputStream?): ByteArray {
@@ -58,48 +67,141 @@ class EscapeMediaManager(private val context: Context) {
         }
     }
 
-    private fun storeBytes(bytes: ByteArray): JSONObject {
+    private fun isPngBytes(bytes: ByteArray): Boolean {
+        return bytes.size >= 8 &&
+            bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte() &&
+            bytes[4] == 0x0D.toByte() && bytes[5] == 0x0A.toByte() &&
+            bytes[6] == 0x1A.toByte() && bytes[7] == 0x0A.toByte()
+    }
+
+    private fun storeBytes(bytes: ByteArray, sourceMime: String? = null): JSONObject {
         if (bytes.isEmpty()) throw BridgeException("media_unreadable", "The selected image is empty.")
         if (bytes.size > BridgeValidation.MAX_MEDIA_BYTES) {
             throw BridgeException("media_too_large", "Image must be 10 MB or smaller.")
         }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+
+        val bounds = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             throw BridgeException("media_invalid", "The selected file is not a supported image.")
         }
+
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, MAX_LONG_SIDE)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
+
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
             ?: throw BridgeException("media_invalid", "The selected image could not be decoded.")
-        val scale = minOf(1.0, MAX_LONG_SIDE.toDouble() / maxOf(decoded.width, decoded.height))
-        val targetW = (decoded.width * scale).toInt().coerceAtLeast(1)
-        val targetH = (decoded.height * scale).toInt().coerceAtLeast(1)
-        val finalBitmap = if (targetW == decoded.width && targetH == decoded.height) decoded else {
-            Bitmap.createScaledBitmap(decoded, targetW, targetH, true).also { if (it !== decoded) decoded.recycle() }
+
+        var oriented: Bitmap = decoded
+        var finalBitmap: Bitmap? = null
+
+        try {
+            val orientation = runCatching {
+                ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+
+            val matrix = Matrix()
+
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+                ExifInterface.ORIENTATION_TRANSPOSE -> {
+                    matrix.setRotate(90f)
+                    matrix.postScale(-1f, 1f)
+                }
+                ExifInterface.ORIENTATION_TRANSVERSE -> {
+                    matrix.setRotate(270f)
+                    matrix.postScale(-1f, 1f)
+                }
+            }
+
+            if (!matrix.isIdentity) {
+                oriented = Bitmap.createBitmap(
+                    decoded,
+                    0,
+                    0,
+                    decoded.width,
+                    decoded.height,
+                    matrix,
+                    true
+                )
+            }
+
+            val scale = minOf(
+                1.0,
+                MAX_LONG_SIDE.toDouble() / maxOf(oriented.width, oriented.height)
+            )
+            val targetW = (oriented.width * scale).toInt().coerceAtLeast(1)
+            val targetH = (oriented.height * scale).toInt().coerceAtLeast(1)
+
+            finalBitmap = if (targetW == oriented.width && targetH == oriented.height) {
+                oriented
+            } else {
+                Bitmap.createScaledBitmap(oriented, targetW, targetH, true)
+            }
+
+            val bitmap = finalBitmap
+            val isPng = isPngBytes(bytes) || sourceMime.equals("image/png", ignoreCase = true)
+
+            val extension = if (isPng) "png" else "jpg"
+            val outputMime = if (isPng) "image/png" else "image/jpeg"
+            val format = if (isPng) {
+                Bitmap.CompressFormat.PNG
+            } else {
+                Bitmap.CompressFormat.JPEG
+            }
+            val quality = if (isPng) 100 else 90
+
+            val id = "m" + UUID.randomUUID().toString().replace("-", "").take(24)
+            val fileName = "$id.$extension"
+            val file = File(mediaDir, fileName)
+
+            val out = ByteArrayOutputStream()
+            if (!bitmap.compress(format, quality, out)) {
+                throw BridgeException("media_invalid", "The selected image could not be decoded.")
+            }
+            file.writeBytes(out.toByteArray())
+
+            val w = bitmap.width
+            val h = bitmap.height
+            val size = file.length()
+
+            database.upsertMedia(id, fileName, outputMime, w, h, size)
+
+            return JSONObject()
+                .put("id", id)
+                .put("ref", "media:$id")
+                .put("width", w)
+                .put("height", h)
+                .put("size", size)
+                .put("mime", outputMime)
+        } finally {
+            finalBitmap?.let {
+                if (it !== decoded && it !== oriented) {
+                    it.recycle()
+                }
+            }
+
+            if (oriented !== decoded) {
+                oriented.recycle()
+            }
+
+            if (!decoded.isRecycled) {
+                decoded.recycle()
+            }
         }
-
-        val id = "m" + UUID.randomUUID().toString().replace("-", "").take(24)
-        val fileName = "$id.jpg"
-        val file = File(mediaDir, fileName)
-        val out = ByteArrayOutputStream()
-        finalBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
-        file.writeBytes(out.toByteArray())
-        val w = finalBitmap.width
-        val h = finalBitmap.height
-        finalBitmap.recycle()
-
-        val size = file.length()
-        database.upsertMedia(id, fileName, "image/jpeg", w, h, size)
-        return JSONObject()
-            .put("id", id)
-            .put("ref", "media:$id")
-            .put("width", w)
-            .put("height", h)
-            .put("size", size)
-            .put("mime", "image/jpeg")
     }
 
     private fun sampleSize(width: Int, height: Int, targetLong: Int): Int {
@@ -146,9 +248,12 @@ class EscapeMediaManager(private val context: Context) {
         val uri = resolver.insert(collection, values)
             ?: throw BridgeException("save_failed", "Android could not create the image file.")
         try {
-            resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
-                ?: throw BridgeException("save_failed", "Android could not open the image file.")
-            val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+            resolver.openOutputStream(uri)?.use { out ->
+                file.inputStream().use { it.copyTo(out) }
+            } ?: throw BridgeException("save_failed", "Android could not open the image file.")
+            val done = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }
             resolver.update(uri, done, null, null)
             return uri
         } catch (t: Throwable) {

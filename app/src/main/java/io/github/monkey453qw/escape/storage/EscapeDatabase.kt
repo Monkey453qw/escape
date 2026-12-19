@@ -19,7 +19,7 @@ import org.json.JSONObject
  *   1 - Milestone 1 test_documents table.
  *   2 - Full v1 schema (projects, messages, media, presets, automation_history).
  */
-class EscapeDatabase(context: Context) : SQLiteOpenHelper(
+class EscapeDatabase private constructor(context: Context) : SQLiteOpenHelper(
     context.applicationContext, DB_NAME, null, DB_VERSION
 ) {
 
@@ -359,6 +359,83 @@ class EscapeDatabase(context: Context) : SQLiteOpenHelper(
         }
     }
 
+    /** Replaces all chats, presets and media rows in one transaction (backup import). */
+    fun replaceAllFromBackup(projects: List<JSONObject>, presets: JSONArray, mediaRecords: List<MediaRecord>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("messages", null, null)
+            db.delete("projects", null, null)
+            db.delete("media", null, null)
+            db.delete("presets", null, null)
+            val now = System.currentTimeMillis()
+            for (m in mediaRecords) {
+                val mv = ContentValues().apply {
+                    put("id", m.id)
+                    put("project_id", null as String?)
+                    put("file_name", m.fileName)
+                    put("mime", m.mime)
+                    put("width", m.width)
+                    put("height", m.height)
+                    put("size", m.size)
+                    put("created_at", m.createdAt)
+                }
+                if (db.insertWithOnConflict("media", null, mv, SQLiteDatabase.CONFLICT_REPLACE) == -1L) {
+                    throw IllegalStateException("Could not save media.")
+                }
+            }
+            for (p in projects) {
+                val id = p.getString("id")
+                val updatedAt = p.optLong("updatedAt", now).let { if (it > 0) it else now }
+                val createdAt = p.optLong("createdAt", updatedAt).let { if (it > 0) it else updatedAt }
+                val messages = p.optJSONArray("messages") ?: JSONArray()
+                val row = JSONObject(p.toString())
+                row.remove("messages")
+                row.put("updatedAt", updatedAt)
+                row.put("createdAt", createdAt)
+                val values = ContentValues().apply {
+                    put("id", id)
+                    put("title", p.optString("title", "Untitled"))
+                    put("skin", p.optString("skin", "whatsapp"))
+                    put("data", row.toString())
+                    put("updated_at", updatedAt)
+                    put("created_at", createdAt)
+                }
+                if (db.insertWithOnConflict("projects", null, values, SQLiteDatabase.CONFLICT_REPLACE) == -1L) {
+                    throw IllegalStateException("Could not save the chat.")
+                }
+                for (i in 0 until messages.length()) {
+                    val msg = messages.optJSONObject(i) ?: continue
+                    val msgId = msg.optString("id", "")
+                    if (msgId.isBlank()) throw IllegalStateException("A message has no id.")
+                    val mv = ContentValues().apply {
+                        put("project_id", id)
+                        put("id", msgId)
+                        put("position", i)
+                        put("data", msg.toString())
+                    }
+                    if (db.insertWithOnConflict("messages", null, mv, SQLiteDatabase.CONFLICT_REPLACE) == -1L) {
+                        throw IllegalStateException("Could not save a message.")
+                    }
+                }
+                updateMediaProjects(db, id, p.toString())
+            }
+            for (i in 0 until presets.length()) {
+                val p = presets.optJSONObject(i) ?: continue
+                val values = ContentValues().apply {
+                    put("id", p.getString("id"))
+                    put("data", p.toString())
+                    put("position", i)
+                    put("updated_at", now)
+                }
+                db.insertWithOnConflict("presets", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun listPresets(): JSONArray {
         val arr = JSONArray()
         readableDatabase.query("presets", arrayOf("data"), null, null, null, null, "position ASC").use { c ->
@@ -495,6 +572,25 @@ class EscapeDatabase(context: Context) : SQLiteOpenHelper(
         writableDatabase.delete("media", null, null)
     }
 
+    /** Returns media records currently linked to one project. */
+    fun listProjectMedia(projectId: String): List<MediaRecord> {
+        val out = ArrayList<MediaRecord>()
+        readableDatabase.query(
+            "media", arrayOf("id", "project_id", "file_name", "mime", "width", "height", "size", "created_at"),
+            "project_id = ?", arrayOf(projectId), null, null, "created_at DESC"
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    MediaRecord(
+                        c.getString(0), c.getString(1), c.getString(2), c.getString(3),
+                        c.getInt(4), c.getInt(5), c.getLong(6), c.getLong(7)
+                    )
+                )
+            }
+        }
+        return out
+    }
+
     data class MediaRecord(
         val id: String,
         val projectId: String?,
@@ -507,6 +603,15 @@ class EscapeDatabase(context: Context) : SQLiteOpenHelper(
     )
 
     companion object {
+        @Volatile
+        private var instance: EscapeDatabase? = null
+
+        fun getInstance(context: Context): EscapeDatabase {
+            return instance ?: synchronized(this) {
+                instance ?: EscapeDatabase(context.applicationContext).also { instance = it }
+            }
+        }
+
         const val DB_NAME = "escape.db"
         const val DB_VERSION = 2
         private val MEDIA_REF = Regex("media:([A-Za-z0-9_-]{6,48})")

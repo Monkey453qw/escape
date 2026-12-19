@@ -15,62 +15,90 @@ private val Context.escapeDataStore: DataStore<Preferences> by preferencesDataSt
 /**
  * DataStore preferences for Escape: the full settings object (JSON), the last
  * editor session id, calling-account onboarding state and a few flags.
- * Writes are committed before the bridge call returns.
+ *
+ * The first read happens once when the app process starts. Reads after that
+ * come from an in-memory cache so the main thread never waits on DataStore.
+ * Writes are committed before the bridge call returns and update the cache.
  */
 class EscapePreferences(context: Context) {
 
     private val appContext = context.applicationContext
 
-    fun settingsJson(): String = runBlocking {
-        appContext.escapeDataStore.data.first()[KEY_SETTINGS] ?: "{}"
+    init {
+        current()
     }
 
-    fun saveSettingsJson(json: String): Boolean = runBlocking {
-        appContext.escapeDataStore.edit { prefs -> prefs[KEY_SETTINGS] = json }
-        true
-    }
-
-    fun clearSettings() {
-        runBlocking { appContext.escapeDataStore.edit { it.remove(KEY_SETTINGS) } }
-    }
-
-    fun lastProjectId(): String? = runBlocking {
-        appContext.escapeDataStore.data.first()[KEY_LAST_PROJECT]?.takeIf { it.isNotBlank() }
-    }
-
-    fun setLastProjectId(id: String?) {
-        runBlocking {
-            appContext.escapeDataStore.edit { prefs ->
-                if (id.isNullOrBlank()) prefs.remove(KEY_LAST_PROJECT) else prefs[KEY_LAST_PROJECT] = id
-            }
+    private fun current(): Preferences {
+        sharedCache?.let { return it }
+        synchronized(CACHE_LOCK) {
+            sharedCache?.let { return it }
+            val loaded = runBlocking { appContext.escapeDataStore.data.first() }
+            sharedCache = loaded
+            return loaded
         }
     }
 
-    fun onboardingDone(): Boolean = runBlocking {
-        appContext.escapeDataStore.data.first()[KEY_ONBOARDING] ?: false
+    private fun updateCache(prefs: Preferences) {
+        sharedCache = prefs
     }
 
+    fun settingsJson(): String = current()[KEY_SETTINGS] ?: "{}"
+
+    fun saveSettingsJson(json: String): Boolean {
+        updateCache(runBlocking {
+            appContext.escapeDataStore.edit { prefs -> prefs[KEY_SETTINGS] = json }
+        })
+        return true
+    }
+
+    fun clearSettings() {
+        updateCache(runBlocking {
+            appContext.escapeDataStore.edit { it.remove(KEY_SETTINGS) }
+        })
+    }
+
+    fun lastProjectId(): String? =
+        current()[KEY_LAST_PROJECT]?.takeIf { it.isNotBlank() }
+
+    fun setLastProjectId(id: String?) {
+        updateCache(runBlocking {
+            appContext.escapeDataStore.edit { prefs ->
+                if (id.isNullOrBlank()) prefs.remove(KEY_LAST_PROJECT) else prefs[KEY_LAST_PROJECT] = id
+            }
+        })
+    }
+
+    fun onboardingDone(): Boolean =
+        current()[KEY_ONBOARDING] ?: false
+
     fun setOnboardingDone(done: Boolean) {
-        runBlocking { appContext.escapeDataStore.edit { it[KEY_ONBOARDING] = done } }
+        updateCache(runBlocking {
+            appContext.escapeDataStore.edit { it[KEY_ONBOARDING] = done }
+        })
     }
 
     fun setString(key: String, value: String) {
-        runBlocking { appContext.escapeDataStore.edit { it[stringPreferencesKey(key)] = value } }
+        updateCache(runBlocking {
+            appContext.escapeDataStore.edit { it[stringPreferencesKey(key)] = value }
+        })
     }
 
-    fun getString(key: String): String? = runBlocking {
-        appContext.escapeDataStore.data.first()[stringPreferencesKey(key)]
-    }
+    fun getString(key: String): String? =
+        current()[stringPreferencesKey(key)]
 
     fun setBool(key: String, value: Boolean) {
-        runBlocking { appContext.escapeDataStore.edit { it[booleanPreferencesKey(key)] = value } }
+        updateCache(runBlocking {
+            appContext.escapeDataStore.edit { it[booleanPreferencesKey(key)] = value }
+        })
     }
 
-    fun getBool(key: String, default: Boolean = false): Boolean = runBlocking {
-        appContext.escapeDataStore.data.first()[booleanPreferencesKey(key)] ?: default
-    }
+    fun getBool(key: String, default: Boolean = false): Boolean =
+        current()[booleanPreferencesKey(key)] ?: default
 
     companion object {
+        private val CACHE_LOCK = Any()
+        @Volatile
+        private var sharedCache: Preferences? = null
         private val KEY_SETTINGS = stringPreferencesKey("settings_json")
         private val KEY_LAST_PROJECT = stringPreferencesKey("last_project_id")
         private val KEY_ONBOARDING = booleanPreferencesKey("call_onboarding_done")

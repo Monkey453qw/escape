@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.monkey453qw.escape"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.0.5"
 
         // Escape publishes one APK for arm64-v8a phones.
         ndk {
@@ -25,11 +25,10 @@ android {
 
     signingConfigs {
         create("release") {
-            // Stable key kept in the repo so every release updates over the last one.
-            storeFile = rootProject.file("keystore/escape-release.jks")
-            storePassword = "escape-release-key"
+            storeFile = file(System.getenv("ESCAPE_KEYSTORE_PATH") ?: "")
+            storePassword = System.getenv("ESCAPE_STORE_PASSWORD")
             keyAlias = "escape"
-            keyPassword = "escape-release-key"
+            keyPassword = System.getenv("ESCAPE_STORE_PASSWORD")
         }
     }
 
@@ -64,6 +63,7 @@ kotlin {
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation("junit:junit:4.13.2")

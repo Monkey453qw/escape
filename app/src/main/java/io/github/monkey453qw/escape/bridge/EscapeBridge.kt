@@ -48,7 +48,7 @@ class EscapeBridge(
 ) {
     private val appContext = context.applicationContext
     private val callManager = EscapeCallManager(appContext)
-    private val database = EscapeDatabase(appContext)
+    private val database = EscapeDatabase.getInstance(appContext)
     private val preferences = EscapePreferences(appContext)
     private val media = EscapeMediaManager(appContext)
 
@@ -159,8 +159,16 @@ class EscapeBridge(
     fun projectDelete(payload: String?): String {
         return try {
             val id = parseIdPayload(payload, "id")
+            val projectMedia = database.listProjectMedia(id)
             database.deleteProject(id)
             if (preferences.lastProjectId() == id) preferences.setLastProjectId(null)
+            projectMedia.forEach { record ->
+                database.deleteMedia(record.id)
+                val fileName = record.fileName
+                if (fileName.isNotBlank() && "/" !in fileName && "\\" !in fileName && ".." !in fileName) {
+                    runCatching { media.mediaDir.resolve(fileName).delete() }
+                }
+            }
             media.mediaDir.listFiles()?.forEach { file ->
                 if (database.getMedia(file.nameWithoutExtension) == null) runCatching { file.delete() }
             }

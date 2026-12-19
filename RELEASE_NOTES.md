@@ -1,64 +1,35 @@
-# Escape v1.0.3
+# Escape v1.0.5
 
-Escape is a complete offline Android app for fake chat screens and fake
-incoming phone calls. Everything stays on the phone. No account, no cloud, no
-analytics and no internet permission.
+Escape is an offline Android app for fake chat screens and fake incoming phone calls. Everything stays on the phone. No account, no cloud, no analytics and no internet permission.
 
-## New in v1.0.3
+## Upgrade note
 
-- Releases now use a stable signing key, so future versions install over the old app without uninstalling. v1.0.2 and older used a throwaway debug key, so moving to v1.0.3 needs one last uninstall.
-- Fixed the crash when adding an image message: the picked image result is now handed back to the page on the main thread.
-- Dark mode bubble fixes across skins: skin colors now switch to dark palettes, quoted replies, header titles, time stamps and Snapchat bars are readable again.
+v1.0.5 uses a new, private signing key kept out of the source code. Phones running v1.0.4 or older must uninstall Escape once before installing v1.0.5. After that, future versions install over it normally.
 
-## Fixed in v1.0.1
+## New in v1.0.5
 
-- Incoming calls now start even when Android hides the Escape calls account status from apps. Before, the app could ask you to enable the account again and again after you had already enabled it. If Android really blocks the call because the account is off, the enable sheet still appears.
+- The release signing key is no longer stored in the repository; GitHub Actions supplies it at build time.
+- Fixed the back button on Android 13 and newer, so in-app back works again on Android 16.
+- Bundled ringtones now set their audio attributes before loading, so they follow ringtone volume and silent mode.
+- Photos keep their correct orientation from EXIF data.
+- Transparent PNG images keep transparency instead of turning black.
+- Deleting a chat now deletes its saved images too.
+- App lock no longer asks again after the camera, gallery, backup picker or share sheet closes.
+- Settings are cached in memory, so the app no longer waits on storage on the UI thread.
+- Chats and media now share one database instance, and backup import streams files to disk and replaces the data in one step.
+- The Settings version row now shows the real app version.
+- Added the Gradle wrapper so the repo builds as cloned.
 
 ## Install
 
-1. Download `Escape-v1.0.3-arm64-v8a.apk` from this release.
+1. Download `Escape-v1.0.5-arm64-v8a.apk` from this release.
 2. Open it on an arm64-v8a phone with Android 10 (API 29) or newer.
-3. Allow "Install unknown apps" for your browser or file manager when Android
-   asks.
-4. Open **Escape**. The app opens on Home with four sample chats.
+3. Allow "Install unknown apps" for your browser or file manager when Android asks.
+4. Open Escape.
 
 ## Quick use
 
-- **Chats:** Tap **Create**, pick one of 15 chat styles, then tap a bubble or
-  **Add message** to edit. Details, look, background, avatars, replies,
-  stickers, reactions, system messages, call records, group chats and text
-  styles are all in the editor. Undo and redo are in the editor header.
-- **Save:** Chats save automatically on the phone. Leaving the editor ends the
-  undo session, as specified.
-- **Export:** Open a chat, tap **Export**, pick PNG, JPEG or WebP, then
-  **Save image** (goes to `Pictures/Escape` in the gallery) or **Share**.
-  No watermark by default. Android's status and navigation bars are never in
-  the export. The chat's own status bar is off by default.
-- **Incoming call:** Open **Call setup**, enable **Escape calls** in phone
-  settings once (default dialer is not required), choose a caller, optional
-  photo, delay (5/10/20/30 seconds), vibrate, ringtone and auto-end, then tap
-  **Start incoming call**. A notification countdown lets you cancel. Android's
-  own dialer shows the call. Unanswered calls end after 30 seconds. Answered
-  calls stay silent until you end them.
-- **Presets and triggers:** Save call presets from Call setup. Use the
-  **Fake call** Quick Settings tile, the launcher shortcut, or send the
-  external intent:
-  `adb shell am start -a io.github.monkey453qw.escape.action.TRIGGER_FAKE_CALL`
-  Tasker and MacroDroid can send the same activity intent. Confirmation is on
-  by default; attempts appear in Automation history.
-- **Settings:** All 15 sections (84 rows) save on the phone. App lock uses
-  biometrics or the device screen lock, with a graceful fallback. Backup
-  export/import uses the Android file picker and a local ZIP with JSON and
-  images.
-- **Backup:** Settings > Data & storage > **Export backup** / **Import backup**.
-
-## What needs a real phone check
-
-- Android Telecom incoming call display, answer, decline, missed timeout,
-  ringtone, vibration and caller photo best effort vary by phone maker and
-  default Phone app.
-- Gallery saving, Android share sheet, SAF backup pickers, biometric app lock,
-  notifications, Quick Settings tile, launcher shortcut and external intents.
-- The signing key is published with the repo; it keeps updates compatible.
-
-Source code for this APK: https://github.com/Monkey453qw/escape (GPLv3).
+- Chats: Tap Create, pick one of 15 chat styles, then tap a bubble or Add message to edit. Details, look, background, avatars, replies, stickers, reactions, system messages, call records, group chats and text styles are in the editor. Undo and redo are in the editor header.
+- Save: Chats save automatically on the phone.
+- Export: Open a chat, tap Export, pick PNG, JPEG or WebP, then Save image (goes to Pictures/Escape in the gallery) or Share. Android's status and navigation bars are never in the export.
+- Incoming call: Open Call setup, enable Escape calls in phone settings once, choose a caller, optional photo, delay, vibrate, ringtone and auto-end, then tap Start incoming call.

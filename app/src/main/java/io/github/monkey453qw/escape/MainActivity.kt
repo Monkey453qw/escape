@@ -23,6 +23,8 @@ import android.telecom.TelecomManager
 import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -72,11 +74,15 @@ class MainActivity : Activity(), EscapeHost {
     private lateinit var bridge: EscapeBridge
     private lateinit var lockOverlay: LinearLayout
     private val callManager: EscapeCallManager by lazy { EscapeCallManager(this) }
-    private val database: EscapeDatabase by lazy { EscapeDatabase(this) }
+    private val database: EscapeDatabase by lazy { EscapeDatabase.getInstance(this) }
     private val preferences: EscapePreferences by lazy { EscapePreferences(this) }
     private val mediaManager: EscapeMediaManager by lazy { EscapeMediaManager(this) }
     private val exportManager: EscapeExportManager by lazy { EscapeExportManager(this) }
     private val backupManager: EscapeBackupManager by lazy { EscapeBackupManager(this) }
+
+    private val backInvokedCallback = OnBackInvokedCallback {
+        handleBackPressed()
+    }
 
     private var askedNotificationThisProcess = false
     private var pageReady = false
@@ -89,6 +95,7 @@ class MainActivity : Activity(), EscapeHost {
     @Volatile
     private var appLocked = false
     private var authInProgress = false
+    private var suppressNextStopLock = false
 
     // Media picker state.
     private var pendingMediaPurpose: String? = null
@@ -125,6 +132,12 @@ class MainActivity : Activity(), EscapeHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EscapeLog.add("App", "onCreate")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                backInvokedCallback
+            )
+        }
 
         callManager.registerOrUpdateAccount()
         reloadLockSettings()
@@ -261,7 +274,7 @@ class MainActivity : Activity(), EscapeHost {
 
     override fun onStop() {
         EscapeCallStateStore.removeListener(callStateListener)
-        if (settingAppLock && settingLockBackground) appLocked = true
+        if (settingAppLock && settingLockBackground && !suppressNextStopLock) appLocked = true
         super.onStop()
     }
 
@@ -275,6 +288,7 @@ class MainActivity : Activity(), EscapeHost {
 
     override fun onResume() {
         super.onResume()
+        suppressNextStopLock = false
         reloadLockSettings()
         callManager.registerOrUpdateAccount()
         if (settingAppLock && appLocked) {
@@ -298,6 +312,9 @@ class MainActivity : Activity(), EscapeHost {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backInvokedCallback)
+        }
         EscapeCallStateStore.removeListener(callStateListener)
         if (::webView.isInitialized) {
             webView.removeJavascriptInterface("EscapeNative")
@@ -307,18 +324,23 @@ class MainActivity : Activity(), EscapeHost {
         super.onDestroy()
     }
 
+    private fun handleBackPressed() {
+        if (appLocked) return
+        if (!::webView.isInitialized) {
+            finish()
+            return
+        }
+        webView.evaluateJavascript(
+            "(function(){try{return !!(window.EscapeBack&&window.EscapeBack());}catch(e){return false;}})()"
+        ) { value ->
+            if (value != "true") finish()
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (appLocked) return
-        if (::webView.isInitialized) {
-            webView.evaluateJavascript(
-                "(function(){try{return !!(window.EscapeBack&&window.EscapeBack());}catch(e){return false;}})()"
-            ) { value ->
-                if (value != "true") finish()
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            handleBackPressed()
         }
     }
 
@@ -359,7 +381,15 @@ class MainActivity : Activity(), EscapeHost {
                         throw BridgeException("no_camera", "No camera app is available on this phone.")
                     }
                     @Suppress("DEPRECATION")
-                    startActivityForResult(intent, REQUEST_MEDIA_CAMERA)
+                    run {
+                        suppressNextStopLock = true
+                        try {
+                            startActivityForResult(intent, REQUEST_MEDIA_CAMERA)
+                        } catch (t: Throwable) {
+                            suppressNextStopLock = false
+                            throw t
+                        }
+                    }
                 } else {
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
@@ -367,7 +397,15 @@ class MainActivity : Activity(), EscapeHost {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     @Suppress("DEPRECATION")
-                    startActivityForResult(intent, REQUEST_MEDIA_GALLERY)
+                    run {
+                        suppressNextStopLock = true
+                        try {
+                            startActivityForResult(intent, REQUEST_MEDIA_GALLERY)
+                        } catch (t: Throwable) {
+                            suppressNextStopLock = false
+                            throw t
+                        }
+                    }
                 }
             } catch (t: Throwable) {
                 val error = if (t is BridgeException) t.code else "media_pick_failed"
@@ -390,7 +428,15 @@ class MainActivity : Activity(), EscapeHost {
                 putExtra(Intent.EXTRA_TITLE, "escape-backup-$stamp.zip")
             }
             @Suppress("DEPRECATION")
-            startActivityForResult(intent, REQUEST_BACKUP_EXPORT)
+            run {
+                suppressNextStopLock = true
+                try {
+                    startActivityForResult(intent, REQUEST_BACKUP_EXPORT)
+                } catch (t: Throwable) {
+                    suppressNextStopLock = false
+                    throw t
+                }
+            }
         }
     }
 
@@ -403,7 +449,15 @@ class MainActivity : Activity(), EscapeHost {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             @Suppress("DEPRECATION")
-            startActivityForResult(intent, REQUEST_BACKUP_IMPORT)
+            run {
+                suppressNextStopLock = true
+                try {
+                    startActivityForResult(intent, REQUEST_BACKUP_IMPORT)
+                } catch (t: Throwable) {
+                    suppressNextStopLock = false
+                    throw t
+                }
+            }
         }
     }
 
@@ -506,7 +560,13 @@ class MainActivity : Activity(), EscapeHost {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(send, title))
+            suppressNextStopLock = true
+            try {
+                startActivity(Intent.createChooser(send, title))
+            } catch (t: Throwable) {
+                suppressNextStopLock = false
+                throw t
+            }
             true
         }.getOrElse {
             EscapeLog.add("Share", "failed: ${it.message}")
@@ -845,7 +905,15 @@ class MainActivity : Activity(), EscapeHost {
         if (intent != null) {
             try {
                 @Suppress("DEPRECATION")
-                startActivityForResult(intent, REQUEST_UNLOCK)
+                run {
+                    suppressNextStopLock = true
+                    try {
+                        startActivityForResult(intent, REQUEST_UNLOCK)
+                    } catch (t: Throwable) {
+                        suppressNextStopLock = false
+                        throw t
+                    }
+                }
             } catch (t: Throwable) {
                 EscapeLog.add("Lock", "credential prompt failed: ${t.message}")
                 showLockOverlay(true)

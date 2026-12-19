@@ -20,3 +20,7 @@ dist/
 *.aab
 *.keystore
 *.jks
+
+# Release signing keys
+keystore/escape-release.jks
+keystore/escape-release.jks.b64

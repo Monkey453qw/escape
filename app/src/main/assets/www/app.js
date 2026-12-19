@@ -476,7 +476,12 @@
     if (it.type === 'action') {
       return '<button class="action-btn" data-action="' + it.action + '">' + esc(it.label) + '</button>';
     }
-    return '<span class="info-val">' + esc(it.value) + '</span>';
+    var infoVal = it.value;
+    if (it.key === 'version') {
+      var vst = EN.raw('getBridgeInfo');
+      if (vst && vst.ok && vst.appVersion) infoVal = vst.appVersion;
+    }
+    return '<span class="info-val">' + esc(infoVal) + '</span>';
   }
 
   var segmentWrap = $('segmentWrap');
