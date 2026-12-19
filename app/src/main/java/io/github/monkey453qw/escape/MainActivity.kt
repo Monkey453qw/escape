@@ -87,6 +87,7 @@ class MainActivity : Activity(), EscapeHost {
     private var askedNotificationThisProcess = false
     private var pageReady = false
     private var pendingEvent: String? = null
+    private var imeWasVisible = false
 
     // App lock and privacy policy.
     private var settingAppLock = false
@@ -226,7 +227,7 @@ class MainActivity : Activity(), EscapeHost {
 
         // Single inset owner: the root container pads the system bars and IME.
         // The WebView stays margin-free and exactly fills the remaining box.
-        configureWindowInsets(container)
+        configureWindowInsets(container, webView)
 
         if (appLocked) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -307,9 +308,10 @@ class MainActivity : Activity(), EscapeHost {
     }
 
 
-    private fun configureWindowInsets(root: FrameLayout) {
+    private fun configureWindowInsets(root: FrameLayout, webView: WebView) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         } else {
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = (
@@ -317,6 +319,7 @@ class MainActivity : Activity(), EscapeHost {
                 android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             )
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -324,32 +327,53 @@ class MainActivity : Activity(), EscapeHost {
             window.isNavigationBarContrastEnforced = false
             window.isStatusBarContrastEnforced = false
         }
+        // Native scroll lock: the WebView must never keep a scroll offset.
+        webView.viewTreeObserver.addOnScrollChangedListener {
+            if (webView.scrollX != 0 || webView.scrollY != 0) {
+                webView.scrollTo(0, 0)
+            }
+        }
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val left: Int
-            val top: Int
-            val right: Int
-            val bottom: Int
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val systemBars = insets.getInsets(
+                val bars = insets.getInsets(
                     WindowInsets.Type.statusBars() or
                     WindowInsets.Type.navigationBars() or
                     WindowInsets.Type.displayCutout()
                 )
-                val ime = insets.getInsets(WindowInsets.Type.ime())
-                left = systemBars.left
-                top = systemBars.top
-                right = systemBars.right
-                bottom = maxOf(systemBars.bottom, ime.bottom)
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                val imeVisible = insets.isVisible(WindowInsets.Type.ime())
+                if (imeWasVisible && !imeVisible) {
+                    webView.post {
+                        webView.scrollTo(0, 0)
+                        webView.evaluateJavascript(
+                            """
+                            (function() {
+                                window.scrollTo(0, 0);
+                                document.documentElement.scrollTop = 0;
+                                document.body.scrollTop = 0;
+                                if (document.activeElement && document.activeElement.blur) {
+                                    document.activeElement.blur();
+                                }
+                            })();
+                            """.trimIndent(),
+                            null
+                        )
+                        webView.post {
+                            webView.scrollTo(0, 0)
+                            webView.evaluateJavascript("window.scrollTo(0, 0);", null)
+                        }
+                    }
+                }
+                imeWasVisible = imeVisible
             } else {
                 @Suppress("DEPRECATION")
-                run {
-                    left = insets.systemWindowInsetLeft
-                    top = insets.systemWindowInsetTop
-                    right = insets.systemWindowInsetRight
-                    bottom = insets.systemWindowInsetBottom
-                }
+                view.setPadding(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
             }
-            view.setPadding(left, top, right, bottom)
             insets
         }
         root.requestApplyInsets()

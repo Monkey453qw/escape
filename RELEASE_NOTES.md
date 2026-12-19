@@ -1,8 +1,8 @@
-# Escape v1.0.12
+# Escape v1.0.13
 
-Keyboard layout fix release. Installs over v1.0.11. Source: https://github.com/Monkey453qw/escape
+Keyboard layout fix release. Installs over v1.0.12. Source: https://github.com/Monkey453qw/escape
 
 ## Editor layout
-- Rebuilt how the screen handles the status bar, navigation bar and keyboard. One owner now sets the insets for the whole screen, so the page can no longer slide up or leave a black gap at the bottom.
-- Removed the competing CSS and JS fixes that fought each other.
-- The editor stays fixed below the status bar after typing and closing the keyboard.
+- The keyboard no longer resizes the app view, so the screen cannot slide up.
+- When the keyboard closes, the app resets the page scroll and closes the text focus.
+- The WebView can no longer hold a scroll offset.
