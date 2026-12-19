@@ -58,13 +58,23 @@ jobs:
         run: gradle --no-daemon lintDebug
 
       - name: Decode signing key
+        env:
+          ESCAPE_KEYSTORE_B64: ${{ secrets.ESCAPE_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
-          base64 -d keystore/escape-release.jks.b64 > keystore/escape-release.jks
-          test -s keystore/escape-release.jks
+          test -n "$ESCAPE_KEYSTORE_B64"
+          KEYSTORE_PATH="$RUNNER_TEMP/escape-release.jks"
+          printf '%s' "$ESCAPE_KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "ESCAPE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: gradle --no-daemon --stacktrace assembleRelease
+        env:
+          ESCAPE_STORE_PASSWORD: ${{ secrets.ESCAPE_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ESCAPE_STORE_PASSWORD"
+          gradle --no-daemon --stacktrace assembleRelease
 
       - name: Prepare APK
         run: |
