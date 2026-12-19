@@ -1,0 +1,73 @@
+:root {
+  /* Colour */
+  --bg: #070B13;
+  --bg-deep: #04070D;
+
+  --surface: #0D1A29;
+  --surface-2: #14233A;
+  --surface-3: #1B3356;
+
+  --line: rgba(244, 241, 232, .10);
+  --line-strong: rgba(244, 241, 232, .18);
+
+  --text: #F4F1E9;
+  --text-2: #A6B0BF;
+  --text-3: #7E8A9C;
+
+  --accent: #80AFFF;
+  --accent-soft: #A9CBFF;
+  --on-accent: #08111F;
+
+  --success: #4FC08A;
+  --danger: #FF8B80;
+  --danger-bg: #3A1E1E;
+
+  --scrim: rgba(2, 5, 10, .62);
+
+  /* Spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+
+  /* Radius */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+
+  /* Typography */
+  --t-overline: 11px;
+  --t-meta: 11px;
+  --t-caption: 12px;
+  --t-body-s: 14px;
+  --t-body: 15px;
+  --t-title: 17px;
+  --t-section: 21px;
+  --t-page: 30px;
+  --t-display: 34px;
+
+  /* Motion */
+  --t-press: 90ms;
+  --t-fast: 160ms;
+  --t-base: 220ms;
+  --t-emph: 300ms;
+  --t-exit: 140ms;
+
+  --ease-out: cubic-bezier(.2, 0, 0, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+
+  /* Safe areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Navigation */
+  --nav-h: 76px;
+}

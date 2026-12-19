@@ -1,0 +1,54 @@
+/* Escape base: reset, layout and global behaviour. Tokens live in tokens.css. */
+
+/* Escape base: reset, layout and global behaviour. Tokens live in tokens.css. */
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg-deep); color: var(--text); font-family: "Manrope", "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { min-height: 100dvh; display: flex; justify-content: center; background:
+    radial-gradient(120% 80% at 50% 0%, #101B2C 0%, transparent 55%),
+    var(--bg-deep); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:active { transform: scale(.97); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { width: 100%; display: flex; justify-content: center; }
+.device { position: relative; width: 100%; max-width: 430px; min-height: 100dvh; background: var(--bg); overflow: hidden; }
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; display: none; padding: 14px 18px 116px; scrollbar-width: none; }
+.screen::-webkit-scrollbar { display: none; }
+.screen.active { display: block; animation: screenIn .24s var(--ease-out); }
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* ---------- Desktop frame ---------- */
+@media (min-width: 520px) {
+  body { padding: 24px 0; align-items: center; }
+  .device {
+    height: min(884px, calc(100dvh - 48px));
+    min-height: 0;
+    border-radius: 42px;
+    border: 1px solid rgba(244, 241, 232, .12);
+    box-shadow: 0 34px 90px rgba(0, 0, 0, .62);
+  }
+}
+/* ---------- Safe areas ---------- */
+.screen { padding: calc(14px + var(--safe-top)) calc(20px + var(--safe-right)) calc(124px + var(--safe-bottom)) calc(20px + var(--safe-left)); }
+.editor-screen { padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left)); }
+/* ---------- Touch targets ---------- */
+button:not(.switch), input[type="button"], .chip, .f-chip, .mini-chip, .msoft {
+  min-height: 44px;
+}
+input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
+/* ---------- Shared motion ---------- */
+button:active:not(.switch), .btn:active { transform: scale(.98); transition: transform var(--t-press) var(--ease-out); }
+.chip:active, .f-chip:active, .mini-chip:active, .mchip:active {
+  transform: scale(.96);
+}
+.sheet.is-closing { opacity: 0; transform: translateY(12px); transition: opacity var(--t-exit) var(--ease-out), transform var(--t-exit) var(--ease-out); }
+.switch, .switch::after { transition: background 200ms var(--ease-out), transform 200ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: .001ms !important;
+  transition-duration: .001ms !important;
+}

@@ -50,6 +50,10 @@ object EscapeCallStateStore {
     var lastEventAt: Long = 0L
         private set
 
+    @Volatile
+    var scheduledAtMillis: Long = 0L
+        private set
+
     val scheduledRequestId: String?
         get() = machine.scheduledRequestId
 
@@ -78,6 +82,7 @@ object EscapeCallStateStore {
         this.callerNumber = callerNumber
         this.callerPhoto = callerPhoto
         this.delaySeconds = delaySeconds
+        this.scheduledAtMillis = System.currentTimeMillis() + delaySeconds * 1000L
         emit("countdownStarted", requestId = requestId)
         return true
     }
@@ -86,6 +91,7 @@ object EscapeCallStateStore {
     @Synchronized
     fun clearScheduled(requestId: String) {
         machine.clearScheduled(requestId)
+        scheduledAtMillis = 0L
     }
 
     /**
@@ -95,6 +101,7 @@ object EscapeCallStateStore {
     @Synchronized
     fun cancelScheduled(requestId: String?, reason: String? = null): Boolean {
         val current = machine.cancelScheduled(requestId) ?: return false
+        scheduledAtMillis = 0L
         emit("countdownCancelled", requestId = current, error = reason)
         return true
     }
@@ -105,7 +112,11 @@ object EscapeCallStateStore {
      * trigger a call after a cancel.
      */
     @Synchronized
-    fun consumeScheduled(requestId: String): Boolean = machine.consumeScheduled(requestId)
+    fun consumeScheduled(requestId: String): Boolean {
+        val consumed = machine.consumeScheduled(requestId)
+        if (consumed) scheduledAtMillis = 0L
+        return consumed
+    }
 
     @Synchronized
     fun onRinging(requestId: String?, name: String, number: String, photo: String = callerPhoto) {
@@ -175,5 +186,10 @@ object EscapeCallStateStore {
         put("callerNumber", callerNumber)
         put("callerPhoto", callerPhoto)
         put("lastEventAt", lastEventAt)
+        put("scheduledAt", scheduledAtMillis)
+        val remaining = if (phase == PHASE_SCHEDULED && scheduledAtMillis > 0L) {
+            maxOf(0L, (scheduledAtMillis - System.currentTimeMillis() + 999L) / 1000L)
+        } else 0L
+        put("remainingSeconds", remaining)
     }
 }
