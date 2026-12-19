@@ -25,7 +25,7 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("ESCAPE_KEYSTORE_PATH") ?: "")
+            storeFile = System.getenv("ESCAPE_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let { file(it) }
             storePassword = System.getenv("ESCAPE_STORE_PASSWORD")
             keyAlias = "escape"
             keyPassword = System.getenv("ESCAPE_STORE_PASSWORD")
