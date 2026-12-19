@@ -55,9 +55,9 @@ button:active:not(.switch), .btn:active { transform: scale(.98); transition: tra
 
 
 /* v1.0.8 editor layout lock: screen always fits viewport, no blank bottom gap pushing the header away */
-body { position: fixed; inset: 0; width: 100%; height: auto; }
+body { position: fixed; inset: 0; width: 100%; height: auto; overflow: clip; }
 .device { height: 100%; min-height: 0; }
-.screen.editor-screen.active { display: flex; flex-direction: column; height: 100%; max-height: 100%; overflow: hidden; }
+.screen.editor-screen.active { display: flex; flex-direction: column; height: 100%; max-height: 100%; overflow: hidden; overflow: clip; overscroll-behavior: none; }
 .editor-screen .editor-head { position: sticky; top: 0; z-index: 5; }
 @media (min-width: 520px) {
   body { position: static; height: 100dvh; }

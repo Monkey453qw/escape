@@ -151,6 +151,12 @@ class MainActivity : Activity(), EscapeHost {
 
         webView = WebView(this).apply {
             setBackgroundColor(canvas)
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            viewTreeObserver.addOnScrollChangedListener {
+                if (scrollX != 0 || scrollY != 0) scrollTo(0, 0)
+            }
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
