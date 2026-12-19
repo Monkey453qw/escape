@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="screens.css">
 <link rel="stylesheet" href="chatgpt-skin-overrides.css">
 <link rel="stylesheet" href="escape-chat-skins.patch.css">
+<link rel="stylesheet" href="dark-fix.css">
 </head>
 <body>
 <div class="stage">
@@ -275,6 +276,21 @@
         <div class="chat-frame" id="chatFrame"></div>
       </div>
       <p class="editor-hint" id="editorHint">Tap a bubble in the preview to edit it.</p>
+      <section class="msg-edit" id="msgEditPanel" hidden aria-label="Edit message">
+        <div class="msg-edit-head"><span id="msgEditTitle">Edit message</span><button class="msoft msg-edit-more" type="button" id="msgEditMore">More</button></div>
+        <textarea id="msgEditText" rows="2" placeholder="Message text"></textarea>
+        <div class="msg-edit-fmt" role="group" aria-label="Text styles">
+          <button type="button" class="msoft fmt-btn" data-efmt="bold" aria-label="Bold"><b>B</b></button>
+          <button type="button" class="msoft fmt-btn" data-efmt="italic" aria-label="Italic"><i>I</i></button>
+          <button type="button" class="msoft fmt-btn" data-efmt="strike" aria-label="Strikethrough"><s>S</s></button>
+          <button type="button" class="msoft fmt-btn" data-efmt="code" aria-label="Code">Code</button>
+          <button type="button" class="msoft fmt-btn" data-efmt="link" aria-label="Link">Link</button>
+        </div>
+        <div class="msg-edit-actions">
+          <button class="msoft" type="button" id="msgEditCancel">Cancel</button>
+          <button class="primary-btn" type="button" id="msgEditSave">Save</button>
+        </div>
+      </section>
       <div class="editor-dock">
         <button class="ed-act" id="edAddMsg">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>

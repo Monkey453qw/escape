@@ -947,14 +947,12 @@
     accountStatus = st;
     var status = st.accountStatus || (st.accountEnabled ? 'enabled' : 'unknown');
     var enabled = status === 'enabled';
-    $('callAccountBox').hidden = enabled;
+    $('callAccountBox').hidden = status !== 'disabled';
     $('callAccountStatus').textContent = enabled
       ? 'Escape calls account is on. Unanswered calls end after ' + st.ringTimeoutSeconds + ' seconds.'
       : (status === 'disabled'
         ? 'Escape calls account is registered but not enabled yet. Turn it on in phone settings.'
-        : (st.accountRegistered
-          ? 'Escape calls account is registered. If a call does not start, enable Escape calls in phone settings.'
-          : 'Escape calls account is not registered yet.'));
+        : 'Escape calls account is registered and ready. Unanswered calls end after ' + st.ringTimeoutSeconds + ' seconds.');
     if (enabled && st.onboardingDone !== true) {
       EN.raw('markOnboardingDone');
       if (window.__escapeBoot) window.__escapeBoot.onboardingDone = true;

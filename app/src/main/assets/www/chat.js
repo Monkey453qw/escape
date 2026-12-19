@@ -13,6 +13,7 @@
   function mediaUrl(ref) { return asset(ref); }
   var EN = window.EN || { available: function () { return false; }, req: function () { return { ok: false }; }, raw: function () { return { ok: false }; } };
   function E() { return window.__esc || {}; }
+  var editState = null;
 
   var SKINS = {
     whatsapp: { name: 'WhatsApp', group: 'apps', tint: '#25D366', dark: '#075E54' },
@@ -42,6 +43,54 @@
   ];
   function withIds(list) { return list.map(function (m) { m.id = m.id || uid(); return m; }); }
   function defaultPlatform(skin) { return (skin === 'android_sms') ? 'android' : 'ios'; }
+  var MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var WEEK_LONG = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var WEEK_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function todayISO() { var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
+  function chatDate(p) {
+    var s = p && p.chatDate;
+    if (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      var a = s.split('-');
+      var d = new Date(+a[0], +a[1] - 1, +a[2]);
+      if (!isNaN(d.getTime())) return d;
+    }
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function dateFmtSetting() { return (window.__esc && E().getVal) ? E().getVal('dateFormat') : 'Device default'; }
+  function numericDate(d, fmt) {
+    var dd = ('0' + d.getDate()).slice(-2), mm = ('0' + (d.getMonth() + 1)).slice(-2);
+    if (fmt === 'DD-MM-YYYY') return dd + '-' + mm + '-' + d.getFullYear();
+    if (fmt === 'MM-DD-YYYY') return mm + '-' + dd + '-' + d.getFullYear();
+    return '';
+  }
+  function dayText(p, mode) {
+    var d = chatDate(p);
+    var isToday = sameDay(d, new Date());
+    if (isToday) {
+      if (mode === 'ig' || mode === 'ms') return '9:41 AM';
+      if (mode === 'iph') return 'TODAY 9:38 AM';
+      if (mode === 'im') return 'Today 9:41 AM';
+    }
+    var num = numericDate(d, dateFmtSetting());
+    if (num) {
+      if (mode === 'iph') return num + ' 9:38 AM';
+      if (mode === 'im') return num + ' 9:41 AM';
+      return num;
+    }
+    if (isToday) return 'Today';
+    var long = MONTHS_LONG[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+    if (mode === 'wa' || mode === 'tg') return long;
+    if (mode === 'rd') return WEEK_LONG[d.getDay()] + ', ' + long;
+    if (mode === 'dc' || mode === 'sc') return long.toUpperCase();
+    if (mode === 'and') return WEEK_SHORT[d.getDay()] + ', ' + MONTHS_SHORT[d.getMonth()] + ' ' + d.getDate();
+    if (mode === 'ig' || mode === 'ms') return long;
+    if (mode === 'iph') return long.toUpperCase() + ' 9:38 AM';
+    if (mode === 'im') return long + ' 9:41 AM';
+    return long;
+  }
   function backD(p) { return (p && p.platform === 'android') ? 'M19 12H5m6-6-6 6 6 6' : 'm14.5 6-6 6 6 6'; }
 
   var SB_AND = '<div class="cs-status cs-status-and"><span class="cs-clock">9:41</span><span class="cs-stat">' +
@@ -138,6 +187,7 @@
   function normalizeProject(p) {
     if (!p || typeof p !== 'object') return null;
     if (!p.appearance) p.appearance = { theme: 'light', bg: 'default', bgImage: '', bgDim: 25, bgBlur: 0 };
+    if (!p.chatDate) p.chatDate = todayISO();
     if (!p.platform) p.platform = defaultPlatform(p.skin);
     if (!p.contact) p.contact = { name: 'Chat', sub: '', avatar: '' };
     if (!Array.isArray(p.messages)) p.messages = [];
@@ -291,6 +341,7 @@
     return true;
   }
   function undoAction() {
+    if (editState && window.EscapeUI && window.EscapeUI.cancelInlineEdit) window.EscapeUI.cancelInlineEdit(true);
     if (!undoStack.length) { if (E().toast) E().toast('Nothing to undo'); return; }
     var cur = getProject(window.EscapeUI && window.EscapeUI.currentId);
     var snap = undoStack.pop();
@@ -306,6 +357,7 @@
     if (E().toast) E().toast('Undone');
   }
   function redoAction() {
+    if (editState && window.EscapeUI && window.EscapeUI.cancelInlineEdit) window.EscapeUI.cancelInlineEdit(true);
     if (!redoStack.length) { if (E().toast) E().toast('Nothing to redo'); return; }
     var cur = getProject(window.EscapeUI && window.EscapeUI.currentId);
     var snap = redoStack.pop();
@@ -463,7 +515,7 @@
       '<div class="wa-hacts">' + IC.cam + IC.phone + '</div></div>';
   }
   function waBody(p) {
-    var h = '<div class="cs-body wa-body"><div class="wa-day">Today</div>';
+    var h = '<div class="cs-body wa-body"><div class="wa-day">' + esc(dayText(p, 'wa')) + '</div>';
     p.messages.forEach(function (m, i) {
       if (m.from === 'system') { h += '<div class="wa-sys" data-msg="' + m.id + '" role="button" tabindex="0">' + esc(m.text) + '</div>'; return; }
       var prev = p.messages[i - 1], next = p.messages[i + 1];
@@ -499,7 +551,7 @@
       '<div class="ig-intro"><strong>' + nameHtml(p) + '</strong><span>Instagram</span><button class="ig-profile">View Profile</button></div>';
   }
   function igBody(p) {
-    var h = '<div class="cs-body ig-body"><div class="ig-date">9:41 AM</div>';
+    var h = '<div class="cs-body ig-body"><div class="ig-date">' + esc(dayText(p, 'ig')) + '</div>';
     var lastMine = -1;
     p.messages.forEach(function (m, i) { if (m.from === 'me') lastMine = i; });
     p.messages.forEach(function (m, i) {
@@ -528,7 +580,7 @@
       '<div class="ms-acts">' + IC.phone + IC.cam + IC.info + '</div></div>';
   }
   function msBody(p) {
-    var h = '<div class="cs-body ms-body"><div class="ms-date">9:41 AM</div>';
+    var h = '<div class="cs-body ms-body"><div class="ms-date">' + esc(dayText(p, 'ms')) + '</div>';
     p.messages.forEach(function (m) {
       if (m.from === 'system') { h += '<div class="ms-sys" data-msg="' + m.id + '" role="button" tabindex="0">' + esc(m.text) + '</div>'; return; }
       if (m.kind === 'image' && m.image) {
@@ -555,7 +607,7 @@
       '<div class="rd-acts">' + IC.gear + '</div></div>';
   }
   function rdBody(p) {
-    var h = '<div class="cs-body rd-body"><div class="rd-date"><i></i><span>Friday, December 18, 2026</span><i></i></div>';
+    var h = '<div class="cs-body rd-body"><div class="rd-date"><i></i><span>' + esc(dayText(p, 'rd')) + '</span><i></i></div>';
     p.messages.forEach(function (m) {
       if (m.from === 'system') { h += '<div class="rd-sys" data-msg="' + m.id + '" role="button" tabindex="0">' + esc(m.text) + '</div>'; return; }
       var who = m.from === 'me' ? (p.meName || 'Me') : p.contact.name;
@@ -584,7 +636,7 @@
   }
   function tgTime(m) { var t = tm(m); return /^\d:/.test(t) ? '0' + t : t; }
   function tgBody(p) {
-    var h = '<div class="cs-body tg-body"><div class="tg-day">Today</div>';
+    var h = '<div class="cs-body tg-body"><div class="tg-day">' + esc(dayText(p, 'tg')) + '</div>';
     p.messages.forEach(function (m) {
       if (m.from === 'system') { h += '<div class="tg-sys" data-msg="' + m.id + '" role="button" tabindex="0">' + esc(m.text) + '</div>'; return; }
       if (m.kind === 'image' && m.image) {
@@ -614,7 +666,7 @@
       '<span class="im-round im-video">' + IC.cam + '</span></div>';
   }
   function imBody(p) {
-    var h = '<div class="cs-body im-body"><div class="im-date">Today 9:41 AM</div>';
+    var h = '<div class="cs-body im-body"><div class="im-date">' + esc(dayText(p, 'im')) + '</div>';
     var lastMine = -1;
     p.messages.forEach(function (m, i) { if (m.from === 'me') lastMine = i; });
     p.messages.forEach(function (m, i) {
@@ -647,7 +699,7 @@
       '<div class="and-acts">' + IC.phone + IC.cam + IC.dots + '</div></div>';
   }
   function andBody(p) {
-    var h = '<div class="cs-body and-body"><div class="and-date">' + IC.lockSmall + '<span>Fri, Dec 18</span></div>';
+    var h = '<div class="cs-body and-body"><div class="and-date">' + IC.lockSmall + '<span>' + esc(dayText(p, 'and')) + '</span></div>';
     p.messages.forEach(function (m) {
       if (m.from === 'system') { h += '<div class="and-sys" data-msg="' + m.id + '" role="button" tabindex="0">' + esc(m.text) + '</div>'; return; }
       if (m.kind === 'image' && m.image) {
@@ -672,7 +724,7 @@
       '<span class="iph-video">' + IC.cam + '</span></div>';
   }
   function iphBody(p) {
-    var h = '<div class="cs-body iph-body"><div class="iph-date">TODAY 9:38 AM</div><div class="iph-spacer"></div>';
+    var h = '<div class="cs-body iph-body"><div class="iph-date">' + esc(dayText(p, 'iph')) + '</div><div class="iph-spacer"></div>';
     var lastMine = -1;
     p.messages.forEach(function (m, i) { if (m.from === 'me') lastMine = i; });
     p.messages.forEach(function (m, i) {
@@ -701,7 +753,7 @@
       '<div class="dc-acts">' + IC.phone + IC.cam + IC.search + '</div></div>';
   }
   function dcBody(p) {
-    var h = '<div class="cs-body dc-body"><div class="dc-date"><i></i><span>DECEMBER 18, 2026</span><i></i></div>';
+    var h = '<div class="cs-body dc-body"><div class="dc-date"><i></i><span>' + esc(dayText(p, 'dc')) + '</span><i></i></div>';
     p.messages.forEach(function (m) {
       if (m.from === 'system') { h += '<div class="dc-sys" data-msg="' + m.id + '" role="button" tabindex="0">' + esc(m.text) + '</div>'; return; }
       var who = m.from === 'me' ? (p.meName || 'Me') : p.contact.name;
@@ -729,7 +781,7 @@
       '<div class="sc-acts">' + IC.phone + '<i></i>' + IC.cam + '</div></div>';
   }
   function scBody(p) {
-    var h = '<div class="cs-body sc-body"><div class="sc-date">DECEMBER 18, 2026</div>';
+    var h = '<div class="cs-body sc-body"><div class="sc-date">' + esc(dayText(p, 'sc')) + '</div>';
     p.messages.forEach(function (m) {
       if (m.from === 'system') { h += '<div class="sc-sys" data-msg="' + m.id + '" role="button" tabindex="0">' + esc(m.text) + '</div>'; return; }
       var who = m.from === 'me' ? (p.meName || 'Me').toUpperCase() : p.contact.name.toUpperCase();
@@ -843,16 +895,6 @@
         b.textContent = String(p.contact.unread);
         head.appendChild(b);
       }
-    }
-    var dfmt = (window.__esc && E().getVal) ? E().getVal('dateFormat') : 'Device default';
-    if (dfmt === 'DD-MM-YYYY' || dfmt === 'MM-DD-YYYY') {
-      var d = new Date();
-      var dd = ('0' + d.getDate()).slice(-2), mm = ('0' + (d.getMonth() + 1)).slice(-2);
-      var label = dfmt === 'DD-MM-YYYY' ? dd + '-' + mm + '-' + d.getFullYear() : mm + '-' + dd + '-' + d.getFullYear();
-      ['.wa-day', '.tg-day', '.sc-date', '.dc-date span', '.rd-date span', '.ig-date', '.ms-date', '.iph-date', '.and-date span', '.im-date'].forEach(function (sel) {
-        var el = cs.querySelector(sel);
-        if (el) el.textContent = label;
-      });
     }
   }
 
@@ -1036,6 +1078,56 @@
     return 'whatsapp';
   }
 
+  function wireInlineEdit(self) {
+    var ta = $('msgEditText');
+    var timer = null;
+    if (ta) ta.addEventListener('input', function () {
+      if (!editState) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!editState) return;
+        var p = getProject(self.currentId);
+        if (!p || !p.messages[editState.idx]) return;
+        p.messages[editState.idx].text = ta.value;
+        self.renderEditor();
+      }, 80);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#msgEditPanel [data-efmt]'), function (b) {
+      b.addEventListener('click', function () {
+        if (!editState) return;
+        var box = $('msgEditText');
+        if (!box) return;
+        var kind = b.getAttribute('data-efmt');
+        var start = box.selectionStart == null ? box.value.length : box.selectionStart;
+        var end = box.selectionEnd == null ? box.value.length : box.selectionEnd;
+        var v = box.value, sel = v.slice(start, end), out;
+        if (kind === 'link') out = '[' + (sel || 'link') + '](https://example.com)';
+        else {
+          var marks = { bold: ['**', '**'], italic: ['*', '*'], strike: ['~~', '~~'], code: ['`', '`'] };
+          var mk = marks[kind]; out = mk[0] + (sel || 'text') + mk[1];
+        }
+        box.value = v.slice(0, start) + out + v.slice(end);
+        var pos = start + out.length;
+        try { box.focus(); box.setSelectionRange(pos, pos); } catch (e) {}
+        box.dispatchEvent(new Event('input'));
+      });
+    });
+    var more = $('msgEditMore');
+    if (more) more.addEventListener('click', function () {
+      if (!editState) return;
+      var id = editState.id;
+      self.cancelInlineEdit(true);
+      self.openMessageSheet(id);
+    });
+    var cancel = $('msgEditCancel');
+    if (cancel) cancel.addEventListener('click', function () {
+      self.cancelInlineEdit(true);
+      if (E().toast) E().toast('Changes discarded');
+    });
+    var save = $('msgEditSave');
+    if (save) save.addEventListener('click', function () { self.saveInlineEdit(); });
+  }
+
   var UI = {
     currentId: null,
     pickerMode: 'new',
@@ -1063,15 +1155,16 @@
       $('editorStage').addEventListener('click', function (e) {
         var t = e.target.closest('[data-msg]');
         if (!t) return;
-        self.openMessageSheet(t.getAttribute('data-msg'));
+        self.tapMessage(t.getAttribute('data-msg'));
       });
       $('editorStage').addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         var t = e.target.closest('[data-msg]');
         if (!t) return;
         e.preventDefault();
-        self.openMessageSheet(t.getAttribute('data-msg'));
+        self.tapMessage(t.getAttribute('data-msg'));
       });
+      wireInlineEdit(self);
       $('chatsNewBtn').addEventListener('click', function () { self.openPicker('new', 'chats'); });
       $('chatsSearch').addEventListener('input', function () { self.renderChats(); });
       Array.prototype.forEach.call(document.querySelectorAll('#screen-chats .f-chip'), function (c) {
@@ -1364,14 +1457,20 @@
       $('editorTitle').textContent = p.title;
       $('editorSkin').textContent = SKINS[p.skin].name;
       $('chatFrame').innerHTML = renderChat(p, { statusBar: true });
-      $('editorHint').textContent = 'Tap a bubble in the preview to edit it. · ' + p.messages.length + (p.messages.length === 1 ? ' message' : ' messages');
-      if (!E().getVal || E().getVal('autoScroll') !== false) { var bodyEl = $('chatFrame').querySelector('.cs-body'); if (bodyEl) { try { bodyEl.scrollTop = bodyEl.scrollHeight; } catch (e) {} } }
+      if (editState) {
+        this.applyEditClasses();
+        $('editorHint').textContent = 'Editing message. Tap Save or Cancel when done.';
+      } else {
+        $('editorHint').textContent = 'Tap a bubble in the preview to edit it. · ' + p.messages.length + (p.messages.length === 1 ? ' message' : ' messages');
+        if (!E().getVal || E().getVal('autoScroll') !== false) { var bodyEl = $('chatFrame').querySelector('.cs-body'); if (bodyEl) { try { bodyEl.scrollTop = bodyEl.scrollHeight; } catch (e) {} } }
+      }
       var self = this;
       this.updateUndoButtons();
       requestAnimationFrame(function () { self.scaleEditor(); });
     },
     leaveEditor: function () {
       var self = this;
+      if (editState) self.dropInlineEdit();
       var finish = function () {
         saveProjects(true);
         editorDirty = false;
@@ -1391,9 +1490,106 @@
       finish();
     },
 
+    tapMessage: function (id) {
+      var p = getProject(this.currentId);
+      if (!p) return;
+      var m = null;
+      p.messages.forEach(function (x) { if (x.id === id) m = x; });
+      if (!m) return;
+      if (m.from === 'system' || m.kind === 'system' || m.kind === 'image' || m.kind === 'sticker') { this.openMessageSheet(id); return; }
+      this.startInlineEdit(id);
+    },
+    startInlineEdit: function (id) {
+      var p = getProject(this.currentId);
+      if (!p) return;
+      var idx = -1;
+      p.messages.forEach(function (m, i) { if (m.id === id) idx = i; });
+      if (idx === -1) return;
+      var orig = JSON.parse(JSON.stringify(p.messages[idx]));
+      editState = { id: id, idx: idx, original: orig };
+      var panel = $('msgEditPanel');
+      if (panel) panel.hidden = false;
+      var se = $('screen-editor');
+      if (se) se.classList.add('is-msg-editing');
+      var ta = $('msgEditText');
+      if (ta) ta.value = orig.text || '';
+      this.renderEditor();
+      if (ta) { try { ta.focus(); } catch (e) {} }
+    },
+    applyEditClasses: function () {
+      if (!editState) return;
+      var frame = $('chatFrame');
+      var cs = frame ? frame.querySelector('.cs') : null;
+      if (!cs) return;
+      cs.classList.add('is-edit-mode');
+      var row = null;
+      Array.prototype.forEach.call(cs.querySelectorAll('[data-msg]'), function (r) {
+        if (r.getAttribute('data-msg') === editState.id) row = r;
+      });
+      if (!row) return;
+      row.classList.add('is-edit-selected');
+      var body = cs.querySelector('.cs-body');
+      if (!body) return;
+      var scale = cs.getBoundingClientRect().width / 390 || 1;
+      var br = body.getBoundingClientRect();
+      var rr = row.getBoundingClientRect();
+      var top = (rr.top - br.top) / scale;
+      if (top < 70 || top > body.clientHeight - 130) {
+        body.scrollTop = Math.max(0, body.scrollTop + top - body.clientHeight * 0.3);
+      }
+    },
+    dropInlineEdit: function () {
+      if (!editState) return;
+      var p = getProject(this.currentId);
+      if (p && p.messages[editState.idx]) p.messages[editState.idx] = editState.original;
+      editState = null;
+      var panel = $('msgEditPanel');
+      if (panel) panel.hidden = true;
+      var se = $('screen-editor');
+      if (se) se.classList.remove('is-msg-editing');
+    },
+    cancelInlineEdit: function (keepCurrent) {
+      if (!editState) return;
+      if (!keepCurrent) {
+        editState = null;
+        var panel = $('msgEditPanel');
+        if (panel) panel.hidden = true;
+        var se = $('screen-editor');
+        if (se) se.classList.remove('is-msg-editing');
+        this.renderEditor();
+        return;
+      }
+      this.dropInlineEdit();
+      this.renderEditor();
+    },
+    saveInlineEdit: function () {
+      if (!editState) return;
+      var p = getProject(this.currentId);
+      if (!p) return;
+      var text = ($('msgEditText') && $('msgEditText').value) || '';
+      if (!text.trim()) { if (E().toast) E().toast(editState.original.kind === 'call' ? 'Add a call label' : 'Write a message first'); return; }
+      var item = JSON.parse(JSON.stringify(editState.original));
+      item.text = text;
+      p.messages[editState.idx] = editState.original;
+      pushUndo(p);
+      p.messages[editState.idx] = item;
+      touch(p);
+      saveProjects();
+      editState = null;
+      var panel = $('msgEditPanel');
+      if (panel) panel.hidden = true;
+      var se = $('screen-editor');
+      if (se) se.classList.remove('is-msg-editing');
+      this.renderEditor();
+      this.renderRecent();
+      this.renderChats();
+      if (E().toast) E().toast('Message saved');
+    },
+
     openMessageSheet: function (msgId, preset) {
       var p = getProject(this.currentId);
       if (!p) return;
+      if (editState) this.dropInlineEdit();
       var isAI = SKINS[p.skin].group === 'ai';
       var ids = p.messages.map(function (m) { return m.id; });
       var idx = msgId ? ids.indexOf(msgId) : -1;
@@ -1651,6 +1847,7 @@
       var temp = { avatar: c.avatar || '' };
       var app0 = p.appearance || {};
       var tempApp = { theme: app0.theme === 'dark' ? 'dark' : 'light', bg: app0.bg === 'gallery' ? 'gallery' : 'default', bgImage: app0.bgImage || '', bgDim: app0.bgDim == null ? 25 : app0.bgDim, bgBlur: app0.bgBlur || 0 };
+      var tempDate = p.chatDate || todayISO();
       var tempPlat = p.platform || defaultPlatform(p.skin);
       var tempGroup = !!p.isGroup;
       var tempMembers = (p.members || p.groupMembers || []).slice();
@@ -1677,6 +1874,7 @@
       var h = '<div class="msheet">' +
         appHtml +
         '<label class="msheet-field"><span>Chat title (shown on Home)</span><input id="dtTitle" type="text" value="' + esc(p.title) + '" maxlength="40"></label>' +
+        '<label class="msheet-field"><span>Conversation date</span><input id="dtDate" type="date" value="' + esc(p.chatDate || todayISO()) + '"></label>' +
         '<label class="msheet-field"><span>' + (isAI ? 'Assistant name' : (tempGroup ? 'Group name' : 'Contact name')) + '</span><input id="dtName" type="text" value="' + esc(c.name) + '" maxlength="32"></label>' +
         (isAI ? '' : '<label class="msheet-field"><span>Status line</span><input id="dtSub" type="text" value="' + esc(c.sub || '') + '" maxlength="28" placeholder="Active now"></label>' +
           '<label class="msheet-field"><span>Your name (shown as Me / You)</span><input id="dtMe" type="text" value="' + esc(p.meName || 'Me') + '" maxlength="20"></label>') +
@@ -1755,7 +1953,9 @@
       });
       function applyApp() {
         if (!appPushed) { pushUndoSnapshot(pBefore); appPushed = true; }
+        var dateEl = $('dtDate'); if (dateEl && dateEl.value) tempDate = dateEl.value;
         p.appearance = { theme: tempApp.theme, bg: tempApp.bg, bgImage: tempApp.bgImage, bgDim: tempApp.bgDim, bgBlur: tempApp.bgBlur };
+        p.chatDate = tempDate;
         p.platform = tempPlat;
         touch(p); saveProjects(); UI.renderEditor();
         if (UI.currentId) { UI.renderRecent(); UI.renderChats(); }
@@ -1771,6 +1971,8 @@
         var dv = $('dtDimVal'); if (dv) dv.textContent = tempApp.bgDim + '%';
         var bv = $('dtBlurVal'); if (bv) bv.textContent = tempApp.bgBlur + ' px';
       }
+      var dtDateEl = $('dtDate');
+      if (dtDateEl) dtDateEl.addEventListener('change', function () { if (dtDateEl.value) { tempDate = dtDateEl.value; applyApp(); } });
       Array.prototype.forEach.call(body.querySelectorAll('[data-dttheme]'), function (b) {
         b.addEventListener('click', function () { tempApp.theme = b.dataset.dttheme; syncAppUI(); applyApp(); });
       });
@@ -1818,7 +2020,9 @@
         } else {
           c.avatar = temp.avatar || '';
         }
+        var dateSaveEl = $('dtDate'); if (dateSaveEl && dateSaveEl.value) tempDate = dateSaveEl.value;
         p.appearance = { theme: tempApp.theme, bg: tempApp.bg, bgImage: tempApp.bgImage, bgDim: tempApp.bgDim, bgBlur: tempApp.bgBlur };
+        p.chatDate = tempDate;
         p.platform = tempPlat;
         touch(p); saveProjects(true);
         E().closeSheet(); E().toast('Details saved');
