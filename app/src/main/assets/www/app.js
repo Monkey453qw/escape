@@ -146,6 +146,7 @@
   SECTIONS.forEach(function (sec) { sec.items.forEach(function (it) { ITEMS[it.key] = it; }); });
 
   function getVal(key) { return settingsState[key]; }
+  function setVal(key, value) { settingsState[key] = value; saveSettings(); }
   function saveSettings() {
     if (EN.available()) {
       var r = EN.req('settingsSave', settingsState);
