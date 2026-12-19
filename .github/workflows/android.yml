@@ -1,9 +1,5 @@
 name: Android Build
 
-# Builds one arm64-v8a test APK, runs unit tests and lint, and publishes the
-# APK to a GitHub Release. Every push to main refreshes the release for the
-# current versionName in app/build.gradle.kts. Tags (v*) are used as-is.
-
 on:
   push:
     branches: [main]
@@ -11,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (optional, for example v0.1). Leave empty to build only.'
+        description: 'Release tag to publish (optional). Leave empty to build only.'
         required: false
         default: ''
 
@@ -44,16 +40,15 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Show installed SDK packages
-        run: sdkmanager --list_installed
-
-      - name: Generate launcher icons
-        run: python3 tools/make_icons.py
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+
+      - name: Install Pillow and generate launcher icons
+        run: |
+          python3 -m pip install --no-cache-dir pillow
+          python3 tools/make_icons.py
 
       - name: Unit tests
         run: gradle --no-daemon --stacktrace testDebugUnitTest
@@ -62,7 +57,7 @@ jobs:
         continue-on-error: true
         run: gradle --no-daemon lintDebug
 
-      - name: Build test APK
+      - name: Build APK
         run: gradle --no-daemon --stacktrace assembleDebug
 
       - name: Prepare APK
@@ -104,8 +99,7 @@ jobs:
           else
             gh release create "$TAG" "$APK_PATH" \
               --target "$GITHUB_SHA" \
-              --title "Escape $TAG - test build" \
-              --prerelease \
+              --title "Escape $TAG" \
               --notes-file RELEASE_NOTES.md
           fi
           gh release view "$TAG"
