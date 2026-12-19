@@ -15,6 +15,7 @@ import android.graphics.drawable.Icon
 import android.hardware.biometrics.BiometricPrompt
 import android.net.Uri
 import android.os.Build
+import android.os.Looper
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.provider.MediaStore
@@ -717,6 +718,10 @@ class MainActivity : Activity(), EscapeHost {
 
     private fun dispatchEventToPage(eventJson: String) {
         if (!::webView.isInitialized || isDestroyed) return
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread { dispatchEventToPage(eventJson) }
+            return
+        }
         val script = "window.EscapeEvents && window.EscapeEvents.emit(${JSONObject.quote(eventJson)});"
         webView.evaluateJavascript(script, null)
     }

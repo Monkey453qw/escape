@@ -202,3 +202,36 @@
 .cs.skin-whatsapp.cs-dark .wa-body { background-color: #0B141A; }
 .cs.cs-dark .msg-edited { color: #8E9AA5; }
 
+
+/* Dark theme: override the light skin variables from chatgpt-skin-overrides.css. */
+.cs.cs-dark.skin-instagram { --ig-incoming: #262626; --ig-ink: #F5F5F5; --ig-muted: #A8A8A8; }
+.cs.cs-dark.skin-telegram { --tg-incoming: #182533; --tg-outgoing: #2B5278; --tg-ink: #F5F5F5; --tg-meta: #9FB3C2; }
+.cs.cs-dark.skin-messenger { --ms-incoming: #303030; --ms-outgoing: #0866FF; --ms-ink: #F5F5F5; }
+.cs.cs-dark.skin-reddit { --rd-ink: #F5F5F5; --rd-muted: #8BA2AD; --rd-divider: #24262B; }
+.cs.cs-dark.skin-imessage { --im-incoming: #262628; --im-outgoing: #0A84FF; --im-ink: #F5F5F5; }
+.cs.cs-dark.skin-android_sms { --and-incoming: #292D32; --and-outgoing: #1E4976; --and-ink: #E8EAED; --and-meta: #9AA0A6; }
+.cs.cs-dark.skin-iphone_sms { --iph-incoming: #262628; --iph-outgoing: #34C759; --iph-ink: #F5F5F5; }
+.cs.cs-dark.skin-discord { --dc-ink: #F2F3F5; --dc-muted: #949BA4; --dc-accent: #5865F2; }
+.cs.cs-dark.skin-snapchat { --sc-muted: #8A8F98; }
+.cs.cs-dark.skin-chatgpt { --cg-ink: #ECECEC; --cg-muted: #A8A8A8; --cg-user-bg: #303030; --cg-accent: #10A37F; }
+.cs.cs-dark.skin-claude { --cl-ink: #F5F1E8; --cl-muted: #A9A49A; --cl-user-bg: #393630; --cl-accent: #D97757; }
+.cs.cs-dark.skin-gemini { --gm-ink: #E3E3E3; --gm-muted: #9AA0A6; --gm-user-bg: #282A2C; --gm-blue: #8AB4F8; --gm-purple: #C58AF9; }
+.cs.cs-dark.skin-grok { --gk-ink: #F5F5F5; --gk-muted: #A0A0A0; --gk-user-bg: #202020; --gk-line: #2F3336; }
+.cs.cs-dark.skin-perplexity { --px-ink: #F5F5F5; --px-muted: #8A8F98; --px-user-bg: #292929; --px-accent: #20B8CD; }
+.cs.skin-snapchat.cs-dark .sc-bar.them { background: #292929; color: #F5F5F5; }
+.cs.skin-snapchat.cs-dark .sc-bar.me { color: #161616; }
+
+/* v1.0.3 dark bubble polish: quoted replies, header titles, time stamps and snapchat bars. */
+.cs.skin-telegram.cs-dark .tg-foot .tg-t, .cs.skin-telegram.cs-dark .tg-bubble.me .tg-foot .tg-t { color: #A8C7DE; }
+.cs.skin-imessage.cs-dark .im-quote { color: #C7C7CC; border-left-color: #0A84FF; }
+.cs.skin-imessage.cs-dark .im-bubble.them .im-quote { color: #C7C7CC; border-left-color: #0A84FF; }
+.cs.skin-imessage.cs-dark .im-quote strong { color: #F5F5F5; }
+.cs.skin-android_sms.cs-dark .and-quote, .cs.skin-android_sms.cs-dark .and-quote strong { color: #C4C7C5; }
+.cs.skin-android_sms.cs-dark .and-quote { border-left-color: #8AB4F8; }
+.cs.skin-android_sms.cs-dark .and-id strong, .cs.skin-android_sms.cs-dark .and-id span, .cs.skin-android_sms.cs-dark .and-back, .cs.skin-android_sms.cs-dark .and-acts { color: #E8EAED; }
+.cs.skin-chatgpt.cs-dark .ai-title, .cs.skin-claude.cs-dark .ai-title, .cs.skin-gemini.cs-dark .ai-title, .cs.skin-grok.cs-dark .ai-title { color: #F5F5F5; }
+.cs.skin-snapchat.cs-dark .sc-bar.me .sc-text { color: #161616; }
+.cs.skin-discord.cs-dark .dc-meta strong.me { color: #8A93FF; }
+.cs.skin-iphone_sms.cs-dark { --iph-outgoing: #248A3D; }
+.cs.skin-iphone_sms.cs-dark .iph-bubble.me { background: #248A3D; }
+.cs.skin-telegram.cs-dark .tg-ticks { color: #7CD3F7; }

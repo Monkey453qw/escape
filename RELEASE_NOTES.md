@@ -1,15 +1,14 @@
-# Escape v1.0.2
+# Escape v1.0.3
 
 Escape is a complete offline Android app for fake chat screens and fake
 incoming phone calls. Everything stays on the phone. No account, no cloud, no
 analytics and no internet permission.
 
-## New in v1.0.2
+## New in v1.0.3
 
-- Light and Dark now change the whole chat preview for all 15 skins, including bubbles, backgrounds and inputs.
-- Chat details has a new Conversation date field. It changes the date shown in the chat and follows the date format setting.
-- The Enable Escape calls box stays hidden unless Android actually rejects a call for a disabled account.
-- Tapping a text message opens a compact inline editor under the preview. Other messages blur, the selected message stays sharp, and the bubble updates as you type. More opens the full options, including reactions, time, move, duplicate and delete.
+- Releases now use a stable signing key, so future versions install over the old app without uninstalling. v1.0.2 and older used a throwaway debug key, so moving to v1.0.3 needs one last uninstall.
+- Fixed the crash when adding an image message: the picked image result is now handed back to the page on the main thread.
+- Dark mode bubble fixes across skins: skin colors now switch to dark palettes, quoted replies, header titles, time stamps and Snapchat bars are readable again.
 
 ## Fixed in v1.0.1
 
@@ -17,10 +16,10 @@ analytics and no internet permission.
 
 ## Install
 
-1. Download `Escape-v1.0.2-arm64-v8a.apk` from this release.
+1. Download `Escape-v1.0.3-arm64-v8a.apk` from this release.
 2. Open it on an arm64-v8a phone with Android 10 (API 29) or newer.
 3. Allow "Install unknown apps" for your browser or file manager when Android
-   asks. The APK is debug-signed.
+   asks.
 4. Open **Escape**. The app opens on Home with four sample chats.
 
 ## Quick use
@@ -60,6 +59,6 @@ analytics and no internet permission.
   default Phone app.
 - Gallery saving, Android share sheet, SAF backup pickers, biometric app lock,
   notifications, Quick Settings tile, launcher shortcut and external intents.
-- The app is debug-signed, not release-signed with a private key.
+- The signing key is published with the repo; it keeps updates compatible.
 
 Source code for this APK: https://github.com/Monkey453qw/escape (GPLv3).

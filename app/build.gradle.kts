@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.monkey453qw.escape"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.2"
+        versionCode = 5
+        versionName = "1.0.3"
 
         // Escape publishes one APK for arm64-v8a phones.
         ndk {
@@ -23,9 +23,20 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            // Stable key kept in the repo so every release updates over the last one.
+            storeFile = rootProject.file("keystore/escape-release.jks")
+            storePassword = "escape-release-key"
+            keyAlias = "escape"
+            keyPassword = "escape-release-key"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

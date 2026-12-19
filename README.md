@@ -93,10 +93,10 @@ All official builds run on GitHub Actions. Workflow:
 
 - Installs Pillow, runs `tools/make_icons.py` to regenerate launcher icons from
   `assets/icon-latest.webp`.
-- Runs `testDebugUnitTest`, `lintDebug` (non-blocking) and `assembleDebug`.
+- Runs `testDebugUnitTest`, `lintDebug` (non-blocking) and `assembleRelease`, signed with the stable key in `keystore/escape-release.jks.b64` (decoded to `keystore/escape-release.jks` during the build).
 - Uploads the APK as a workflow artifact.
-- Publishes `dist/Escape-v1.0.2-arm64-v8a.apk` to the GitHub Release `v1.0`
-  from `main` or a `v*` tag.
+- Publishes `dist/Escape-v<version>-arm64-v8a.apk` to the GitHub Release for
+  `main`, a `v*` tag or `release_tag`.
 
 ### Build on a computer (optional)
 
@@ -106,13 +106,22 @@ python3 -m pip install pillow
 python3 tools/make_icons.py      # generates legacy, round and adaptive icons
 gradle testDebugUnitTest
 gradle lintDebug
-gradle assembleDebug
-# APK: app/build/outputs/apk/debug/app-debug.apk
+gradle assembleRelease
+# APK: app/build/outputs/apk/release/app-release.apk
 ```
 
 Pinned versions: JDK 17 (Temurin), Gradle 8.13, Android Gradle Plugin 8.13.2,
 Kotlin 2.4.21, compileSdk/targetSdk 36, minSdk 29, build-tools 36.0.0,
 AndroidX Core KTX 1.16.0, DataStore Preferences 1.1.7, coroutines 1.10.2.
+
+## APK signing and updates
+
+Escape releases are signed with the stable key in `keystore/escape-release.jks.b64` (decoded to `keystore/escape-release.jks` during the build).
+The key is intentionally published with this open-source project, so anyone can
+build compatible APKs. It gives update compatibility for the app on your phone,
+not exclusive publisher authentication. Install updates from the GitHub Releases
+page. v1.0.2 and older were signed with a throwaway debug key, so moving to
+v1.0.3 needs one uninstall; updates after that install over the old app.
 
 ## Icon
 
