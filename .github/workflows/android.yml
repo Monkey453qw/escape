@@ -57,8 +57,14 @@ jobs:
         continue-on-error: true
         run: gradle --no-daemon lintDebug
 
+      - name: Decode signing key
+        run: |
+          set -euo pipefail
+          base64 -d keystore/escape-release.jks.b64 > keystore/escape-release.jks
+          test -s keystore/escape-release.jks
+
       - name: Build APK
-        run: gradle --no-daemon --stacktrace assembleDebug
+        run: gradle --no-daemon --stacktrace assembleRelease
 
       - name: Prepare APK
         run: |
@@ -66,7 +72,10 @@ jobs:
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           mkdir -p dist
           APK="dist/Escape-v${VERSION}-arm64-v8a.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          RELEASE_APK=app/build/outputs/apk/release/app-release.apk
+          cp "$RELEASE_APK" "$APK"
+          APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/36.0.0/apksigner "$ANDROID_HOME"/build-tools/36.0.0/apksigner 2>/dev/null | head -1 || true)
+          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs "$APK"; fi
           ls -l "$APK"
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
