@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   apply:
@@ -18,7 +17,7 @@ jobs:
       - name: Apply patch and remove this workflow
         run: |
           set -euo pipefail
-          curl -fsSL https://dpaste.com/BVCVRLKM4.txt | base64 -d | gunzip > /tmp/v103.patch
+          curl -fsSL https://dpaste.com/DTTXXBRU7.txt | base64 -d | gunzip > /tmp/v103.patch
           git apply --whitespace=nowarn /tmp/v103.patch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -27,7 +26,3 @@ jobs:
           git rm .github/workflows/apply-v103.yml
           git commit -m "Remove temporary patch workflow"
           git push
-      - name: Start release build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run android.yml --ref main -f release_tag=v1.0.3
