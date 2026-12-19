@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import io.github.monkey453qw.escape.storage.EscapePreferences
+import org.json.JSONObject
 import io.github.monkey453qw.escape.MainActivity
 import io.github.monkey453qw.escape.R
 import kotlinx.coroutines.CoroutineScope
@@ -29,9 +31,8 @@ import kotlinx.coroutines.launch
  * Modifications: Escape package, "shortService" type on Android 14+, cancel
  * action with request id check, stale-request protection, Escape strings.
  *
- * The service is started only from the visible "Test incoming call" action.
- * It holds a bounded partial wake lock for the countdown, then hands the call
- * to Telecom and stops. Telecom owns the call from that point.
+ * The service holds a bounded partial wake lock for the countdown, then hands
+ * the call to Telecom and stops. Telecom owns the call from that point.
  */
 class EscapeCallDelayService : Service() {
 
@@ -54,7 +55,8 @@ class EscapeCallDelayService : Service() {
         val callerNumber = intent.getStringExtra(EXTRA_CALLER_NUMBER).orEmpty()
         val delaySeconds = intent.getIntExtra(EXTRA_DELAY_SECONDS, -1)
 
-        val notification = buildNotification(callerName, callerNumber, delaySeconds)
+        val settings = runCatching { JSONObject(EscapePreferences(this).settingsJson()) }.getOrElse { JSONObject() }
+        val notification = buildNotification(callerName, callerNumber, delaySeconds, settings)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 NOTIFICATION_ID,
@@ -87,7 +89,15 @@ class EscapeCallDelayService : Service() {
                     EscapeCallManager(applicationContext).triggerIncomingCall(
                         requestId = requestId,
                         callerName = callerName,
-                        callerNumber = callerNumber
+                        callerNumber = callerNumber,
+                        callerPhoto = intent.getStringExtra(EXTRA_CALLER_PHOTO).orEmpty(),
+                        vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true),
+                        ringtone = intent.getStringExtra(EXTRA_RINGTONE) ?: "System default",
+                        loopRingtone = intent.getBooleanExtra(EXTRA_LOOP_RINGTONE, true),
+                        ringVolume = intent.getIntExtra(EXTRA_RING_VOLUME, 80),
+                        respectVolume = intent.getBooleanExtra(EXTRA_RESPECT_VOLUME, true),
+                        autoEnd = intent.getBooleanExtra(EXTRA_AUTO_END, false),
+                        autoEndSeconds = intent.getIntExtra(EXTRA_AUTO_END_SECONDS, 60)
                     )
                 }
             } finally {
@@ -130,8 +140,12 @@ class EscapeCallDelayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun buildNotification(callerName: String, callerNumber: String, delaySeconds: Int): Notification {
-        createNotificationChannel()
+    private fun buildNotification(callerName: String, callerNumber: String, delaySeconds: Int, settings: JSONObject): Notification {
+        val sound = settings.optBoolean("notifSound", false)
+        val vibrate = settings.optBoolean("notifVibrate", false)
+        val showDetails = settings.optBoolean("notifications", true) &&
+            settings.optBoolean("notifCallStatus", true) && !settings.optBoolean("hideNotif", true)
+        createNotificationChannel(sound, vibrate)
         val launchIntent = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val contentIntent = PendingIntent.getActivity(
@@ -148,30 +162,34 @@ class EscapeCallDelayService : Service() {
         )
         val who = callerName.ifBlank { callerNumber.ifBlank { "Unknown caller" } }
         val seconds = if (delaySeconds > 0) delaySeconds else EscapeCallStateStore.delaySeconds
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_call)
-            .setContentTitle("Incoming call in ${seconds}s")
-            .setContentText("$who · $callerNumber")
+            .setContentTitle(if (showDetails) "Incoming call in ${seconds}s" else "Escape call starting")
+            .setContentText(if (showDetails) "$who · $callerNumber" else "Countdown is running. Open Escape to cancel.")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setSilent(!(sound || vibrate))
+            .setPriority(if (sound || vibrate) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(contentIntent)
             .addAction(0, "Cancel", cancelPending)
-            .build()
+        if (vibrate) builder.setVibrate(longArrayOf(0, 180))
+        return builder.build()
     }
 
-    private fun createNotificationChannel() {
+    private fun createNotificationChannel(sound: Boolean, vibrate: Boolean) {
         val manager = getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
+        val existing = manager.getNotificationChannel(CHANNEL_ID)
+        val channel = existing ?: NotificationChannel(
             CHANNEL_ID,
             "Call countdown",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = "Shows the countdown before a simulated call rings."
-            setShowBadge(false)
+            if (sound || vibrate) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_LOW
+        ).apply { description = "Shows the countdown before a simulated call rings." }
+        channel.enableVibration(vibrate)
+        if (sound) {
+            channel.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION), null)
+        } else {
+            channel.setSound(null, null)
         }
         manager.createNotificationChannel(channel)
     }
@@ -181,19 +199,35 @@ class EscapeCallDelayService : Service() {
         private const val NOTIFICATION_ID = 101
         private const val WAKE_LOCK_TAG = "escape:call-countdown"
 
-        private const val ACTION_START = "io.github.monkey453qw.escape.action.START_COUNTDOWN"
-        private const val ACTION_CANCEL = "io.github.monkey453qw.escape.action.CANCEL_COUNTDOWN"
-        private const val EXTRA_REQUEST_ID = "extra_request_id"
-        private const val EXTRA_CALLER_NAME = "extra_caller_name"
-        private const val EXTRA_CALLER_NUMBER = "extra_caller_number"
-        private const val EXTRA_DELAY_SECONDS = "extra_delay_seconds"
+        const val ACTION_START = "io.github.monkey453qw.escape.action.START_COUNTDOWN"
+        const val ACTION_CANCEL = "io.github.monkey453qw.escape.action.CANCEL_COUNTDOWN"
+        const val EXTRA_REQUEST_ID = "extra_request_id"
+        const val EXTRA_CALLER_NAME = "extra_caller_name"
+        const val EXTRA_CALLER_NUMBER = "extra_caller_number"
+        const val EXTRA_DELAY_SECONDS = "extra_delay_seconds"
+        const val EXTRA_CALLER_PHOTO = "extra_caller_photo"
+        const val EXTRA_VIBRATE = "extra_vibrate"
+        const val EXTRA_RINGTONE = "extra_ringtone"
+        const val EXTRA_LOOP_RINGTONE = "extra_loop_ringtone"
+        const val EXTRA_RING_VOLUME = "extra_ring_volume"
+        const val EXTRA_RESPECT_VOLUME = "extra_respect_volume"
+        const val EXTRA_AUTO_END = "extra_auto_end"
+        const val EXTRA_AUTO_END_SECONDS = "extra_auto_end_seconds"
 
         fun start(
             context: Context,
             requestId: String,
             callerName: String,
             callerNumber: String,
-            delaySeconds: Int
+            delaySeconds: Int,
+            callerPhoto: String = "",
+            vibrate: Boolean = true,
+            ringtone: String = "System default",
+            loopRingtone: Boolean = true,
+            ringVolume: Int = 80,
+            respectVolume: Boolean = true,
+            autoEnd: Boolean = false,
+            autoEndSeconds: Int = 60
         ) {
             val intent = Intent(context, EscapeCallDelayService::class.java).apply {
                 action = ACTION_START
@@ -201,6 +235,14 @@ class EscapeCallDelayService : Service() {
                 putExtra(EXTRA_CALLER_NAME, callerName)
                 putExtra(EXTRA_CALLER_NUMBER, callerNumber)
                 putExtra(EXTRA_DELAY_SECONDS, delaySeconds)
+                putExtra(EXTRA_CALLER_PHOTO, callerPhoto)
+                putExtra(EXTRA_VIBRATE, vibrate)
+                putExtra(EXTRA_RINGTONE, ringtone)
+                putExtra(EXTRA_LOOP_RINGTONE, loopRingtone)
+                putExtra(EXTRA_RING_VOLUME, ringVolume)
+                putExtra(EXTRA_RESPECT_VOLUME, respectVolume)
+                putExtra(EXTRA_AUTO_END, autoEnd)
+                putExtra(EXTRA_AUTO_END_SECONDS, autoEndSeconds)
             }
             context.startForegroundService(intent)
         }

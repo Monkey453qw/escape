@@ -2,15 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-      Minimal permissions for Milestone 1:
-      - FOREGROUND_SERVICE: short countdown service before the call rings.
-      - WAKE_LOCK: keep the CPU awake during the short countdown.
-      - POST_NOTIFICATIONS: show the countdown notification on Android 13+.
-      No INTERNET, contacts, call log, microphone or dialer permissions.
+      Escape is local-only. It requests only what the app does:
+      - FOREGROUND_SERVICE / WAKE_LOCK: short countdown before the call rings.
+      - POST_NOTIFICATIONS: countdown notification on Android 13+.
+      - USE_BIOMETRIC: optional app lock (normal permission, no prompt).
+      No INTERNET, contacts, call log, microphone, camera, SMS or dialer permissions.
     -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".EscapeApp"
@@ -26,10 +28,16 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- External, Tasker, MacroDroid and ADB trigger action. -->
+            <intent-filter>
+                <action android:name="io.github.monkey453qw.escape.action.TRIGGER_FAKE_CALL" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
@@ -48,6 +56,29 @@
             android:name=".call.EscapeCallDelayService"
             android:exported="false"
             android:foregroundServiceType="shortService" />
+
+        <!-- Quick Settings tile for a quick fake call. -->
+        <service
+            android:name=".triggers.EscapeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_call"
+            android:label="Fake call"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Local only: shares exported images from the private cache. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

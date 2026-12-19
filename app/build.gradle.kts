@@ -14,11 +14,10 @@ android {
         applicationId = "io.github.monkey453qw.escape"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "1.0"
 
-        // Milestone 1 has no native libraries. This filter keeps any future
-        // native code limited to arm64-v8a so one APK is published per release.
+        // Escape publishes one APK for arm64-v8a phones.
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -39,6 +38,10 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 kotlin {
@@ -53,4 +56,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

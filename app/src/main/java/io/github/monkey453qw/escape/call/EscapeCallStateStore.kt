@@ -17,21 +17,18 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 object EscapeCallStateStore {
 
-    const val PHASE_IDLE = "idle"
-    const val PHASE_SCHEDULED = "scheduled"
-    const val PHASE_RINGING = "ringing"
-    const val PHASE_ANSWERED = "answered"
-    const val PHASE_REJECTED = "rejected"
-    const val PHASE_MISSED = "missed"
-    const val PHASE_DISCONNECTED = "disconnected"
-    const val PHASE_FAILED = "failed"
+    const val PHASE_IDLE = CallStateMachine.PHASE_IDLE
+    const val PHASE_SCHEDULED = CallStateMachine.PHASE_SCHEDULED
+    const val PHASE_RINGING = CallStateMachine.PHASE_RINGING
+    const val PHASE_ANSWERED = CallStateMachine.PHASE_ANSWERED
+    const val PHASE_REJECTED = CallStateMachine.PHASE_REJECTED
+    const val PHASE_MISSED = CallStateMachine.PHASE_MISSED
+    const val PHASE_DISCONNECTED = CallStateMachine.PHASE_DISCONNECTED
+    const val PHASE_FAILED = CallStateMachine.PHASE_FAILED
 
+    private val machine = CallStateMachine()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArrayList<(String) -> Unit>()
-
-    @Volatile
-    var scheduledRequestId: String? = null
-        private set
 
     @Volatile
     var delaySeconds: Int = 0
@@ -46,12 +43,18 @@ object EscapeCallStateStore {
         private set
 
     @Volatile
-    var phase: String = PHASE_IDLE
+    var callerPhoto: String = ""
         private set
 
     @Volatile
     var lastEventAt: Long = 0L
         private set
+
+    val scheduledRequestId: String?
+        get() = machine.scheduledRequestId
+
+    val phase: String
+        get() = machine.phase
 
     fun addListener(listener: (String) -> Unit) {
         listeners.addIfAbsent(listener)
@@ -63,14 +66,18 @@ object EscapeCallStateStore {
 
     /** Reserves the single countdown slot. Returns false when busy. */
     @Synchronized
-    fun beginSchedule(requestId: String, callerName: String, callerNumber: String, delaySeconds: Int): Boolean {
-        if (scheduledRequestId != null) return false
-        if (phase == PHASE_RINGING || phase == PHASE_ANSWERED) return false
-        this.scheduledRequestId = requestId
+    fun beginSchedule(
+        requestId: String,
+        callerName: String,
+        callerNumber: String,
+        delaySeconds: Int,
+        callerPhoto: String = ""
+    ): Boolean {
+        if (!machine.beginSchedule(requestId)) return false
         this.callerName = callerName
         this.callerNumber = callerNumber
+        this.callerPhoto = callerPhoto
         this.delaySeconds = delaySeconds
-        phase = PHASE_SCHEDULED
         emit("countdownStarted", requestId = requestId)
         return true
     }
@@ -78,10 +85,7 @@ object EscapeCallStateStore {
     /** Clears the reservation without an event (used when service start fails). */
     @Synchronized
     fun clearScheduled(requestId: String) {
-        if (scheduledRequestId == requestId) {
-            scheduledRequestId = null
-            if (phase == PHASE_SCHEDULED) phase = PHASE_IDLE
-        }
+        machine.clearScheduled(requestId)
     }
 
     /**
@@ -90,10 +94,7 @@ object EscapeCallStateStore {
      */
     @Synchronized
     fun cancelScheduled(requestId: String?, reason: String? = null): Boolean {
-        val current = scheduledRequestId ?: return false
-        if (requestId != null && current != requestId) return false
-        scheduledRequestId = null
-        if (phase == PHASE_SCHEDULED) phase = PHASE_IDLE
+        val current = machine.cancelScheduled(requestId) ?: return false
         emit("countdownCancelled", requestId = current, error = reason)
         return true
     }
@@ -104,47 +105,44 @@ object EscapeCallStateStore {
      * trigger a call after a cancel.
      */
     @Synchronized
-    fun consumeScheduled(requestId: String): Boolean {
-        if (scheduledRequestId != requestId) return false
-        scheduledRequestId = null
-        return true
-    }
+    fun consumeScheduled(requestId: String): Boolean = machine.consumeScheduled(requestId)
 
     @Synchronized
-    fun onRinging(requestId: String?, name: String, number: String) {
-        phase = PHASE_RINGING
+    fun onRinging(requestId: String?, name: String, number: String, photo: String = callerPhoto) {
+        machine.onRinging(requestId)
         callerName = name
         callerNumber = number
+        callerPhoto = photo
         emit("callRinging", requestId = requestId)
     }
 
     @Synchronized
     fun onAnswered(requestId: String?) {
-        phase = PHASE_ANSWERED
+        machine.onAnswered()
         emit("callAnswered", requestId = requestId)
     }
 
     @Synchronized
     fun onRejected(requestId: String?) {
-        phase = PHASE_REJECTED
+        machine.onRejected()
         emit("callRejected", requestId = requestId)
     }
 
     @Synchronized
     fun onMissed(requestId: String?) {
-        phase = PHASE_MISSED
+        machine.onMissed()
         emit("callMissed", requestId = requestId)
     }
 
     @Synchronized
     fun onDisconnected(requestId: String?, cause: String) {
-        phase = PHASE_DISCONNECTED
+        machine.onDisconnected()
         emit("callDisconnected", requestId = requestId, error = cause)
     }
 
     @Synchronized
     fun callFailed(requestId: String?, name: String, number: String, code: String, message: String?) {
-        phase = PHASE_FAILED
+        machine.onFailed()
         callerName = name
         callerNumber = number
         emit("callFailed", requestId = requestId, error = code, message = message)
@@ -169,12 +167,13 @@ object EscapeCallStateStore {
     /** Current state as JSON. The type field is added by [emit]. */
     @Synchronized
     fun stateJson(): JSONObject = JSONObject().apply {
-        put("bridgeVersion", 1)
+        put("bridgeVersion", io.github.monkey453qw.escape.bridge.BridgeValidation.BRIDGE_VERSION)
         put("phase", phase)
         put("scheduledRequestId", scheduledRequestId ?: JSONObject.NULL)
         put("delaySeconds", delaySeconds)
         put("callerName", callerName)
         put("callerNumber", callerNumber)
+        put("callerPhoto", callerPhoto)
         put("lastEventAt", lastEventAt)
     }
 }

@@ -1,5 +1,6 @@
 package io.github.monkey453qw.escape.call
 
+import android.app.Application
 import android.telecom.Connection
 import android.telecom.ConnectionRequest
 import android.telecom.ConnectionService
@@ -13,7 +14,8 @@ import io.github.monkey453qw.escape.bridge.BridgeValidation
  *
  * Adapted from DDOneApps/Phony (FakeCallConnectionService.kt), GPLv3.
  * Modifications: Escape package, no audio/IVR/recording, always returns a
- * silent EscapeConnection with a bounded ring timeout, reports failures.
+ * silent EscapeConnection with a bounded ring timeout, optional Escape
+ * ringtone/vibration/auto-end from validated extras, reports failures.
  */
 class EscapeConnectionService : ConnectionService() {
 
@@ -30,13 +32,25 @@ class EscapeConnectionService : ConnectionService() {
             EscapeCallManager.EXTRA_RING_TIMEOUT_SECONDS,
             BridgeValidation.RING_TIMEOUT_SECONDS
         ) ?: BridgeValidation.RING_TIMEOUT_SECONDS
+        var ringtone = extras?.getString(EscapeCallManager.EXTRA_RINGTONE) ?: "System default"
+        if (!BridgeValidation.ALLOWED_RINGTONES.contains(ringtone)) ringtone = "System default"
 
-        return EscapeConnection(
+        val connection = EscapeConnection(
             requestId = requestId,
             callerName = name,
             callerNumber = number,
-            ringTimeoutSeconds = ringTimeout.coerceIn(5, 60)
+            ringTimeoutSeconds = ringTimeout,
+            callerPhoto = extras?.getString(EscapeCallManager.EXTRA_CALLER_PHOTO).orEmpty(),
+            vibrate = extras?.getBoolean(EscapeCallManager.EXTRA_VIBRATE, true) ?: true,
+            ringtone = ringtone,
+            loopRingtone = extras?.getBoolean(EscapeCallManager.EXTRA_LOOP_RINGTONE, true) ?: true,
+            ringVolume = extras?.getInt(EscapeCallManager.EXTRA_RING_VOLUME, 80) ?: 80,
+            respectSystemVolume = extras?.getBoolean(EscapeCallManager.EXTRA_RESPECT_VOLUME, true) ?: true,
+            autoEnd = extras?.getBoolean(EscapeCallManager.EXTRA_AUTO_END, false) ?: false,
+            autoEndSeconds = extras?.getInt(EscapeCallManager.EXTRA_AUTO_END_SECONDS, 60) ?: 60
         )
+        connection.attachContext(applicationContext as Application)
+        return connection
     }
 
     override fun onCreateIncomingConnectionFailed(

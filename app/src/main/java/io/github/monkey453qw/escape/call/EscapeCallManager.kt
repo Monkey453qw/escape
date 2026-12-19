@@ -17,9 +17,9 @@ import io.github.monkey453qw.escape.bridge.BridgeValidation
  *
  * Adapted from DDOneApps/Phony (TelecomHelper.kt), GPLv3.
  * Modifications: Escape package, account id and label, fixed 30 second ring
- * timeout supplied by native code, failure reporting through EscapeCallStateStore.
+ * timeout supplied by native code, JSON-free failure reporting.
  */
-class EscapeCallManager(context: Context) {
+class EscapeCallManager(private val context: Context) {
 
     private val appContext: Context = context.applicationContext
 
@@ -91,7 +91,15 @@ class EscapeCallManager(context: Context) {
         requestId: String?,
         callerName: String,
         callerNumber: String,
-        ringTimeoutSeconds: Int = BridgeValidation.RING_TIMEOUT_SECONDS
+        ringTimeoutSeconds: Int = BridgeValidation.RING_TIMEOUT_SECONDS,
+        callerPhoto: String = "",
+        vibrate: Boolean = true,
+        ringtone: String = "System default",
+        loopRingtone: Boolean = true,
+        ringVolume: Int = 80,
+        respectVolume: Boolean = true,
+        autoEnd: Boolean = false,
+        autoEndSeconds: Int = 60
     ): Boolean {
         val telecom = telecomManager
         if (telecom == null) {
@@ -115,6 +123,14 @@ class EscapeCallManager(context: Context) {
                 putString(EXTRA_CALLER_NUMBER, callerNumber)
                 putString(EXTRA_REQUEST_ID, requestId.orEmpty())
                 putInt(EXTRA_RING_TIMEOUT_SECONDS, ringTimeoutSeconds)
+                putString(EXTRA_CALLER_PHOTO, callerPhoto)
+                putBoolean(EXTRA_VIBRATE, vibrate)
+                putString(EXTRA_RINGTONE, ringtone)
+                putBoolean(EXTRA_LOOP_RINGTONE, loopRingtone)
+                putInt(EXTRA_RING_VOLUME, ringVolume)
+                putBoolean(EXTRA_RESPECT_VOLUME, respectVolume)
+                putBoolean(EXTRA_AUTO_END, autoEnd)
+                putInt(EXTRA_AUTO_END_SECONDS, autoEndSeconds)
             }
             val extras = Bundle().apply {
                 putParcelable(
@@ -145,6 +161,14 @@ class EscapeCallManager(context: Context) {
         const val EXTRA_CALLER_NUMBER = "io.github.monkey453qw.escape.extra.CALLER_NUMBER"
         const val EXTRA_REQUEST_ID = "io.github.monkey453qw.escape.extra.REQUEST_ID"
         const val EXTRA_RING_TIMEOUT_SECONDS = "io.github.monkey453qw.escape.extra.RING_TIMEOUT_SECONDS"
+        const val EXTRA_CALLER_PHOTO = "io.github.monkey453qw.escape.extra.CALLER_PHOTO"
+        const val EXTRA_VIBRATE = "io.github.monkey453qw.escape.extra.VIBRATE"
+        const val EXTRA_RINGTONE = "io.github.monkey453qw.escape.extra.RINGTONE"
+        const val EXTRA_LOOP_RINGTONE = "io.github.monkey453qw.escape.extra.LOOP_RINGTONE"
+        const val EXTRA_RING_VOLUME = "io.github.monkey453qw.escape.extra.RING_VOLUME"
+        const val EXTRA_RESPECT_VOLUME = "io.github.monkey453qw.escape.extra.RESPECT_VOLUME"
+        const val EXTRA_AUTO_END = "io.github.monkey453qw.escape.extra.AUTO_END"
+        const val EXTRA_AUTO_END_SECONDS = "io.github.monkey453qw.escape.extra.AUTO_END_SECONDS"
 
         private const val TAG = "EscapeCallManager"
     }

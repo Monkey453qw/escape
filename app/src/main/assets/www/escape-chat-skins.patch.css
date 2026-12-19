@@ -1,0 +1,699 @@
+/*
+ * Escape — per-app chat fidelity patch
+ * Target: original screens.css supplied by the project owner.
+ * Scope: nine non-WhatsApp skins only.
+ * Append after the existing screens.css rules.
+ */
+
+/* Instagram DM — compact iOS-style header, neutral DM canvas, rounded gradient sent bubble. */
+.skin-instagram .ig-head {
+  min-height: 58px;
+  padding: 4px 14px 9px;
+  border-bottom: 1px solid #EFEFEF;
+}
+.skin-instagram .ig-body {
+  background: #fff;
+  gap: 7px;
+  padding: 8px 12px 5px;
+}
+.skin-instagram .ig-bubble {
+  max-width: 78%;
+  padding: 9px 13px;
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 1.36;
+}
+.skin-instagram .ig-bubble.them {
+  background: #EFEFEF;
+  color: #262626;
+  border-bottom-left-radius: 6px;
+}
+.skin-instagram .ig-bubble.me {
+  color: #fff;
+  background: linear-gradient(135deg, #833AB4 0%, #C13584 48%, #E1306C 100%);
+  border-bottom-right-radius: 6px;
+}
+.skin-instagram .ig-seen {
+  padding: 1px 8px 0 0;
+  color: #8E8E8E;
+  font-size: 11px;
+  text-align: right;
+}
+.skin-instagram .ig-comp {
+  min-height: 54px;
+  padding: 6px 10px 8px;
+  background: #fff;
+  border-top: 1px solid #EFEFEF;
+}
+.skin-instagram .ig-input {
+  min-height: 38px;
+  border: 1px solid #DBDBDB;
+  border-radius: 22px;
+  background: #fff;
+}
+
+/* Messenger — blue outgoing pills, pale incoming pills, compact composer row. */
+.skin-messenger .ms-head {
+  min-height: 58px;
+  background: #fff;
+  border-bottom: 1px solid #F0F0F0;
+}
+.skin-messenger .ms-body {
+  background: #fff;
+  padding: 10px 13px 5px;
+  gap: 6px;
+}
+.skin-messenger .ms-bubble {
+  max-width: 79%;
+  padding: 8px 12px;
+  border-radius: 19px;
+  font-size: 14.5px;
+  line-height: 1.34;
+}
+.skin-messenger .ms-bubble.them {
+  background: #F0F0F0;
+  color: #111;
+  border-bottom-left-radius: 6px;
+}
+.skin-messenger .ms-bubble.me {
+  background: #0084FF;
+  color: #fff;
+  border-bottom-right-radius: 6px;
+}
+.skin-messenger .ms-comp {
+  min-height: 54px;
+  padding: 6px 9px 8px;
+  background: #fff;
+  border-top: 1px solid #F1F1F1;
+}
+.skin-messenger .ms-input {
+  min-height: 36px;
+  border-radius: 20px;
+  background: #F0F0F0;
+}
+
+/* Reddit Chat — message metadata stays outside the text; no conventional bubble. */
+.skin-reddit .rd-body {
+  background: #fff;
+  padding: 12px 14px 6px;
+  gap: 13px;
+}
+.skin-reddit .rd-row {
+  align-items: flex-start;
+  gap: 9px;
+}
+.skin-reddit .rd-meta {
+  min-height: 17px;
+  margin: 0 0 3px;
+  gap: 7px;
+}
+.skin-reddit .rd-meta strong {
+  color: #1A1A1B;
+  font-size: 13px;
+  font-weight: 700;
+}
+.skin-reddit .rd-meta span {
+  color: #7C7C7C;
+  font-size: 11px;
+}
+.skin-reddit .rd-text {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #1A1A1B;
+  font-size: 14px;
+  line-height: 1.42;
+}
+.skin-reddit .rd-comp {
+  min-height: 54px;
+  padding: 7px 12px 8px;
+  background: #fff;
+  border-top: 1px solid #EDEFF1;
+}
+.skin-reddit .rd-input {
+  min-height: 38px;
+  border: 1px solid #D7DADD;
+  border-radius: 20px;
+  background: #fff;
+}
+
+/* Telegram — pale patterned chat surface, compact pill-like message groups and footer metadata. */
+.skin-telegram .tg-body {
+  padding: 12px 10px 5px;
+  gap: 5px;
+}
+.skin-telegram .tg-bubble {
+  max-width: 83%;
+  padding: 7px 11px 5px;
+  border-radius: 17px;
+  font-size: 15px;
+  line-height: 1.32;
+  box-shadow: 0 1px 1px rgba(20, 50, 40, .12);
+}
+.skin-telegram .tg-bubble.them {
+  background: #fff;
+  color: #17212B;
+  border-bottom-left-radius: 5px;
+}
+.skin-telegram .tg-bubble.me {
+  background: #DDF8C4;
+  color: #17212B;
+  border-bottom-right-radius: 5px;
+}
+.skin-telegram .tg-bubble.them.has-prev { border-top-left-radius: 9px; }
+.skin-telegram .tg-bubble.me.has-prev { border-top-right-radius: 9px; }
+.skin-telegram .tg-bubble.them.has-next { border-bottom-left-radius: 9px; }
+.skin-telegram .tg-bubble.me.has-next { border-bottom-right-radius: 9px; }
+.skin-telegram .tg-t {
+  color: #6F8580;
+  font-size: 10.5px;
+}
+.skin-telegram .tg-ticks {
+  color: #4FA7E8;
+  letter-spacing: -2px;
+}
+.skin-telegram .tg-comp {
+  min-height: 54px;
+  padding: 6px 9px 8px;
+}
+
+/* iMessage — blue iMessage outgoing, light neutral incoming, compact read receipt. */
+.skin-imessage .im-body {
+  background: #fff;
+  padding: 10px 14px 5px;
+  gap: 5px;
+}
+.skin-imessage .im-bubble {
+  max-width: 74%;
+  padding: 8px 13px 9px;
+  border-radius: 19px;
+  font-size: 15.5px;
+  line-height: 1.3;
+}
+.skin-imessage .im-bubble.them {
+  color: #000;
+  background: #E9E9EB;
+  border-bottom-left-radius: 5px;
+}
+.skin-imessage .im-bubble.me {
+  color: #fff;
+  background: #0B84FE;
+  border-bottom-right-radius: 5px;
+}
+.skin-imessage .im-read {
+  padding: 1px 4px 0 0;
+  color: #8E8E93;
+  font-size: 11px;
+  text-align: right;
+}
+.skin-imessage .im-comp {
+  min-height: 54px;
+  padding: 6px 12px 8px;
+  background: #fff;
+  border-top: 1px solid #F2F2F7;
+}
+
+/* Google Messages / RCS — Material You surfaces and outgoing pale-blue bubbles. */
+.skin-android_sms .and-head,
+.skin-android_sms .cs-status {
+  background: #F5F6FA;
+}
+.skin-android_sms .and-body {
+  background: #F5F6FA;
+  padding: 10px 14px 5px;
+  gap: 4px;
+}
+.skin-android_sms .and-stack {
+  gap: 3px;
+}
+.skin-android_sms .and-bubble {
+  max-width: 82%;
+  padding: 9px 13px;
+  border-radius: 19px;
+  font-size: 15px;
+  line-height: 1.34;
+}
+.skin-android_sms .and-bubble.them {
+  color: #202124;
+  background: #E8EAED;
+  border-bottom-left-radius: 6px;
+}
+.skin-android_sms .and-bubble.me {
+  color: #202124;
+  background: #D3E3FD;
+  border-bottom-right-radius: 6px;
+}
+.skin-android_sms .and-time {
+  color: #68717D;
+  font-size: 10.5px;
+}
+.skin-android_sms .and-comp {
+  min-height: 56px;
+  padding: 6px 10px 8px;
+  background: #F5F6FA;
+  border-top: 1px solid #E4E8EF;
+}
+.skin-android_sms .and-input {
+  min-height: 42px;
+  border: 1px solid #DADFE7;
+  border-radius: 24px;
+  background: #E9EDF4;
+}
+
+/* iPhone SMS — green carrier-SMS bubbles, gray incoming, native Messages composer. */
+.skin-iphone_sms .iph-body {
+  background: #fff;
+  padding: 8px 14px 5px;
+  gap: 5px;
+}
+.skin-iphone_sms .iph-bubble {
+  max-width: 76%;
+  padding: 8px 14px 9px;
+  border-radius: 20px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.skin-iphone_sms .iph-bubble.them {
+  color: #000;
+  background: #E9E9EB;
+  border-bottom-left-radius: 5px;
+}
+.skin-iphone_sms .iph-bubble.me {
+  color: #fff;
+  background: #34C759;
+  border-bottom-right-radius: 5px;
+}
+.skin-iphone_sms .iph-read {
+  padding: 1px 4px 0 0;
+  color: #8E8E93;
+  font-size: 11px;
+  text-align: right;
+}
+.skin-iphone_sms .iph-comp {
+  min-height: 54px;
+  padding: 6px 12px 8px;
+  background: #fff;
+  border-top: 1px solid #F2F2F7;
+}
+
+/* Discord — sender metadata + avatar rows; message text remains unboxed. */
+.skin-discord .dc-body {
+  background: #fff;
+  padding: 10px 14px 6px;
+  gap: 13px;
+}
+.skin-discord .dc-row {
+  align-items: flex-start;
+  gap: 10px;
+}
+.skin-discord .dc-meta {
+  margin: 0 0 2px;
+  gap: 7px;
+}
+.skin-discord .dc-meta strong {
+  color: #1EA65E;
+  font-size: 14px;
+}
+.skin-discord .dc-meta strong.me {
+  color: #5865F2;
+}
+.skin-discord .dc-meta span {
+  color: #949BA4;
+  font-size: 10.5px;
+}
+.skin-discord .dc-text {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #2E3338;
+  font-size: 14px;
+  line-height: 1.38;
+}
+.skin-discord .dc-comp {
+  min-height: 54px;
+  padding: 6px 10px 8px;
+  background: #fff;
+  border-top: 1px solid #E3E5E8;
+}
+.skin-discord .dc-input {
+  min-height: 38px;
+  border-radius: 8px;
+  background: #EBEDEF;
+}
+
+/* Snapchat — sender-labelled conversation blocks, distinct from rounded chat bubbles. */
+.skin-snapchat .sc-body {
+  background: #fff;
+  padding: 10px 14px 6px;
+}
+.skin-snapchat .sc-block {
+  margin: 0 0 13px;
+}
+.skin-snapchat .sc-who {
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .07em;
+}
+.skin-snapchat .sc-text {
+  color: #111;
+  font-size: 15px;
+  line-height: 1.38;
+}
+.skin-snapchat .sc-bar {
+  padding-left: 9px;
+  border-left-width: 3px;
+}
+.skin-snapchat .sc-meta,
+.skin-snapchat .sc-open {
+  color: #8A8A8E;
+  font-size: 10.5px;
+}
+.skin-snapchat .sc-comp {
+  min-height: 54px;
+  padding: 6px 10px 8px;
+  background: #fff;
+  border-top: 1px solid #EFEFF1;
+}
+.skin-snapchat .sc-input {
+  min-height: 38px;
+  border-radius: 22px;
+  background: #F1F1F4;
+}
+
+/* Small-screen safeguards shared only at the chat-frame level, not across skin styling. */
+@media (max-width: 420px) {
+  .skin-instagram .ig-bubble,
+  .skin-messenger .ms-bubble,
+  .skin-telegram .tg-bubble,
+  .skin-imessage .im-bubble,
+  .skin-android_sms .and-bubble,
+  .skin-iphone_sms .iph-bubble {
+    max-width: min(82%, 300px);
+  }
+  .skin-reddit .rd-body,
+  .skin-discord .dc-body,
+  .skin-snapchat .sc-body {
+    overflow-x: hidden;
+  }
+}
+
+/* Escape reaction layout safety patch v2 */
+/*
+ * Escape — focused icon/reaction safety patch
+ * Version: 2
+ * Scope: app-picker brand marks + reaction flow only.
+ * WhatsApp: reaction positioning only; its bubble/header/composer styles are untouched.
+ */
+
+/* Brand marks are self-contained SVG app tiles. */
+.skin-glyph.brand-icon-v2 {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 11px;
+  background: transparent !important;
+  color: inherit;
+}
+.skin-glyph.brand-icon-v2 svg {
+  display: block;
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: none;
+  overflow: visible;
+}
+
+/* Reactions are flow content, never positioned over message copy. */
+.skin-whatsapp .wa-row:has(> .wa-react) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.skin-whatsapp .wa-row.me:has(> .wa-react) { align-items: flex-end; }
+.skin-whatsapp .wa-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  align-self: flex-start;
+  margin: 4px 8px 0 !important;
+}
+.skin-whatsapp .wa-row.me > .wa-react {
+  align-self: flex-end;
+  margin-right: 8px !important;
+}
+
+.skin-instagram .ig-row:has(> .ig-react) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: end;
+  row-gap: 3px;
+  width: 100%;
+}
+.skin-instagram .ig-row.them:has(> .ig-mini) {
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.skin-instagram .ig-row.them:has(> .ig-mini) > .ig-mini {
+  grid-column: 1;
+  grid-row: 1;
+}
+.skin-instagram .ig-row.them:has(> .ig-mini) > .ig-bubble {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+}
+.skin-instagram .ig-row.me:has(> .ig-react) > .ig-bubble,
+.skin-instagram .ig-row.me:has(> .ig-react) > .ig-img,
+.skin-instagram .ig-row.me:has(> .ig-react) > .ig-sticker {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+}
+.skin-instagram .ig-row:has(> .ig-react) > .ig-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  grid-row: 2;
+  grid-column: 2;
+  justify-self: start;
+  margin: 0 !important;
+}
+.skin-instagram .ig-row.me:has(> .ig-react) > .ig-react {
+  grid-column: 1;
+  justify-self: end;
+}
+
+.skin-messenger .ms-bwrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.skin-messenger .ms-row.me .ms-bwrap { align-items: flex-end; }
+.skin-messenger .ms-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  align-self: flex-start;
+  margin: 4px 0 0 28px !important;
+}
+.skin-messenger .ms-row.me .ms-react {
+  align-self: flex-end;
+  margin: 4px 4px 0 0 !important;
+}
+.skin-messenger .ms-row:has(> .ms-react) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.skin-messenger .ms-row.me:has(> .ms-react) { align-items: flex-end; }
+.skin-messenger .ms-row:has(.ms-react) { margin-bottom: 0 !important; }
+
+.skin-reddit .rd-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.skin-reddit .rd-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  align-self: flex-start;
+  margin: 5px 0 0 !important;
+}
+
+.skin-telegram .tg-row:has(> .tg-react) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.skin-telegram .tg-row.me:has(> .tg-react) { align-items: flex-end; }
+.skin-telegram .tg-row > .tg-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 4px 0 0 8px !important;
+}
+.skin-telegram .tg-row.me > .tg-react {
+  align-self: flex-end;
+  margin: 4px 8px 0 0 !important;
+}
+/* Text-message Telegram reactions remain in the timestamp footer, in normal flow. */
+.skin-telegram .tg-foot .tg-react {
+  position: static !important;
+  transform: none !important;
+}
+
+.skin-imessage .im-row:has(> .im-tapback) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.skin-imessage .im-row:has(> .im-tapback) > .im-tapback {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  order: 0;
+  flex: 0 0 100%;
+  width: max-content;
+  margin: 0 0 3px !important;
+  align-self: flex-start;
+}
+.skin-imessage .im-row.me:has(> .im-tapback) > .im-tapback { align-self: flex-end; }
+.skin-imessage .im-row:has(> .im-tapback) > .im-bubble { order: 1; }
+
+.skin-android_sms .and-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.skin-android_sms .and-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  align-self: flex-start;
+  margin: 4px 2px 0 !important;
+}
+.skin-android_sms .and-row.me .and-react { align-self: flex-end; }
+
+.skin-iphone_sms .iph-row:has(> .iph-reaction) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.skin-iphone_sms .iph-reaction {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  display: inline-flex;
+  flex: 0 0 100%;
+  width: max-content;
+  margin: 3px 0 0 !important;
+  align-self: flex-start;
+}
+.skin-iphone_sms .iph-row.me .iph-reaction {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.skin-discord .dc-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.skin-discord .dc-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  align-self: flex-start;
+  margin: 5px 0 0 !important;
+}
+
+.skin-snapchat .sc-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 4px 0 0 !important;
+}
+.skin-snapchat .sc-imgwrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.skin-snapchat .sc-block.me .sc-imgwrap,
+.skin-snapchat .sc-block.me .sc-bar > .sc-react {
+  align-items: flex-end;
+}
+.skin-snapchat .sc-bar > .sc-react { align-self: flex-start; }
+.skin-snapchat .sc-block.me .sc-bar > .sc-react { align-self: flex-end; }
+
+/* AI renderers now emit the same reaction node after the answer/user block. */
+.skin-chatgpt .ai-row:has(> .ai-react),
+.skin-claude .ai-row:has(> .ai-react),
+.skin-gemini .ai-row:has(> .ai-react),
+.skin-grok .ai-row:has(> .ai-react),
+.skin-perplexity .ai-row:has(> .ai-react) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.skin-chatgpt .ai-row.me:has(> .ai-react),
+.skin-claude .ai-row.me:has(> .ai-react),
+.skin-gemini .ai-row.me:has(> .ai-react),
+.skin-grok .ai-row.me:has(> .ai-react),
+.skin-perplexity .ai-row.me:has(> .ai-react) { align-items: flex-end; }
+.skin-chatgpt .ai-react,
+.skin-claude .ai-react,
+.skin-gemini .ai-react,
+.skin-grok .ai-react,
+.skin-perplexity .ai-react {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  display: inline-flex;
+  margin: 4px 0 0 !important;
+  align-self: flex-start;
+}
+.skin-chatgpt .ai-row.me .ai-react,
+.skin-claude .ai-row.me .ai-react,
+.skin-gemini .ai-row.me .ai-react,
+.skin-grok .ai-row.me .ai-react,
+.skin-perplexity .ai-row.me .ai-react { align-self: flex-end; }
+
+/* Text safety only: retain each app's own bubble shape, width and tail. */
+.skin-instagram .ig-bubble,
+.skin-messenger .ms-bubble,
+.skin-telegram .tg-bubble,
+.skin-imessage .im-bubble,
+.skin-android_sms .and-bubble,
+.skin-iphone_sms .iph-bubble,
+.skin-reddit .rd-text,
+.skin-discord .dc-text,
+.skin-snapchat .sc-text,
+.skin-chatgpt .ai-user,
+.skin-claude .ai-user,
+.skin-gemini .ai-user,
+.skin-grok .ai-user,
+.skin-perplexity .ai-user,
+.skin-chatgpt .ai-answer,
+.skin-claude .ai-answer,
+.skin-gemini .ai-answer,
+.skin-grok .ai-answer,
+.skin-perplexity .ai-answer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}

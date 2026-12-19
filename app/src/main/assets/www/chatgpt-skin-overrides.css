@@ -1,0 +1,403 @@
+/*
+ * Escape — per-skin visual correction patch
+ * Apply AFTER the existing skin stylesheet.
+ *
+ * WhatsApp is intentionally untouched: there are no .skin-whatsapp or .wa- selectors.
+ * These are scoped overrides, not a replacement for the app's base layout.
+ * Verify against the actual target-device screenshots before shipping.
+ */
+
+/* 01 — Instagram DM */
+.cs.skin-instagram.cs-ios,
+.cs.skin-instagram.cs-android {
+  --ig-incoming: #EFEFEF;
+  --ig-outgoing-start: #405DE6;
+  --ig-outgoing-end: #C13584;
+  --ig-ink: #111111;
+  --ig-muted: #8E8E8E;
+}
+.cs.skin-instagram .ig-row { gap: 6px; margin-block: 2px; }
+.cs.skin-instagram .ig-bubble {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 1.32;
+}
+.cs.skin-instagram .ig-bubble.them {
+  color: var(--ig-ink);
+  background: var(--ig-incoming);
+  border-bottom-left-radius: 5px;
+}
+.cs.skin-instagram .ig-bubble.me {
+  color: #fff;
+  background: linear-gradient(135deg,var(--ig-outgoing-start),var(--ig-outgoing-end));
+  border-bottom-right-radius: 5px;
+}
+.cs.skin-instagram .ig-mini { width: 22px; height: 22px; }
+.cs.skin-instagram .ig-date,
+.cs.skin-instagram .ig-seen { color: var(--ig-muted); font-size: 10px; }
+.cs.skin-instagram .ig-comp { gap: 8px; }
+.cs.skin-instagram .ig-input { min-height: 38px; border-radius: 22px; }
+.cs.skin-instagram .ig-cam,
+.cs.skin-instagram .ig-addbtn { flex: 0 0 28px; }
+
+/* 02 — Telegram */
+.cs.skin-telegram {
+  --tg-incoming: #FFFFFF;
+  --tg-outgoing: #D9FDD3;
+  --tg-ink: #17212B;
+  --tg-meta: #78909C;
+}
+.cs.skin-telegram .tg-row { margin-block: 2px; gap: 4px; }
+.cs.skin-telegram .tg-bubble {
+  max-width: 80%;
+  padding: 7px 9px 5px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.34;
+}
+.cs.skin-telegram .tg-bubble.them {
+  color: var(--tg-ink);
+  background: var(--tg-incoming);
+  border-bottom-left-radius: 4px;
+}
+.cs.skin-telegram .tg-bubble.me {
+  color: var(--tg-ink);
+  background: var(--tg-outgoing);
+  border-bottom-right-radius: 4px;
+}
+.cs.skin-telegram .tg-foot { gap: 3px; margin-top: 2px; }
+.cs.skin-telegram .tg-t { color: var(--tg-meta); font-size: 9px; }
+.cs.skin-telegram .tg-ticks { font-size: 10px; }
+.cs.skin-telegram .tg-comp { gap: 7px; }
+.cs.skin-telegram .tg-input { min-height: 38px; border-radius: 20px; }
+.cs.skin-telegram .tg-clipbtn,
+.cs.skin-telegram .tg-mic { width: 34px; height: 34px; }
+
+/* 03 — Messenger */
+.cs.skin-messenger {
+  --ms-incoming: #E4E6EB;
+  --ms-outgoing: #0084FF;
+  --ms-ink: #050505;
+}
+.cs.skin-messenger .ms-row { gap: 6px; margin-block: 2px; }
+.cs.skin-messenger .ms-bubble {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.32;
+}
+.cs.skin-messenger .ms-bubble.them {
+  background: var(--ms-incoming);
+  color: var(--ms-ink);
+  border-bottom-left-radius: 5px;
+}
+.cs.skin-messenger .ms-bubble.me {
+  background: var(--ms-outgoing);
+  color: #fff;
+  border-bottom-right-radius: 5px;
+}
+.cs.skin-messenger .ms-mini { width: 20px; height: 20px; }
+.cs.skin-messenger .ms-react { transform: translateY(35%); }
+.cs.skin-messenger .ms-comp { gap: 6px; }
+.cs.skin-messenger .ms-cbtn { width: 27px; height: 30px; }
+.cs.skin-messenger .ms-cbtn.ms-big { width: 32px; height: 32px; }
+.cs.skin-messenger .ms-input { min-height: 36px; border-radius: 18px; }
+.cs.skin-messenger .ms-like { width: 30px; height: 32px; }
+
+/* 04 — Reddit Chat: deliberately flat, never add bubble backgrounds */
+.cs.skin-reddit {
+  --rd-ink: #1A1A1B;
+  --rd-muted: #7C7C7C;
+  --rd-divider: #EDEFF1;
+}
+.cs.skin-reddit .rd-row { display: flex; gap: 9px; padding: 7px 10px; }
+.cs.skin-reddit .rd-av,
+.cs.skin-reddit .rd-meav { width: 30px; height: 30px; flex: 0 0 30px; }
+.cs.skin-reddit .rd-main { min-width: 0; flex: 1; }
+.cs.skin-reddit .rd-meta { display: flex; align-items: baseline; gap: 6px; }
+.cs.skin-reddit .rd-meta strong { color: var(--rd-ink); font-size: 12px; font-weight: 700; }
+.cs.skin-reddit .rd-meta span { color: var(--rd-muted); font-size: 10px; }
+.cs.skin-reddit .rd-text { color: var(--rd-ink); font-size: 13px; line-height: 1.4; }
+.cs.skin-reddit .rd-comp { gap: 8px; }
+.cs.skin-reddit .rd-input { min-height: 38px; border-radius: 20px; }
+.cs.skin-reddit .rd-send { width: 32px; height: 32px; }
+
+/* 05 — iMessage */
+.cs.skin-imessage {
+  --im-incoming: #E9E9EB;
+  --im-outgoing: #0B84FE;
+  --im-ink: #111111;
+}
+.cs.skin-imessage .im-row { margin-block: 2px; gap: 5px; }
+.cs.skin-imessage .im-bubble {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.32;
+}
+.cs.skin-imessage .im-bubble.them {
+  color: var(--im-ink);
+  background: var(--im-incoming);
+  border-bottom-left-radius: 5px;
+}
+.cs.skin-imessage .im-bubble.me {
+  color: #fff;
+  background: var(--im-outgoing);
+  border-bottom-right-radius: 5px;
+}
+/* Directional tail only on the terminal message of a run.
+   JS should add .is-last to the final .im-row in each sender group. */
+.cs.skin-imessage .im-row.them.is-last .im-bubble.them::after,
+.cs.skin-imessage .im-row.me.is-last .im-bubble.me::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 11px;
+  background: inherit;
+}
+.cs.skin-imessage .im-row.them.is-last .im-bubble.them::after {
+  left: -4px;
+  clip-path: polygon(100% 0,100% 100%,0 100%);
+}
+.cs.skin-imessage .im-row.me.is-last .im-bubble.me::after {
+  right: -4px;
+  clip-path: polygon(0 0,100% 100%,0 100%);
+}
+.cs.skin-imessage .im-bubble { position: relative; }
+.cs.skin-imessage .im-date,
+.cs.skin-imessage .im-read { font-size: 10px; }
+.cs.skin-imessage .im-comp { gap: 8px; }
+.cs.skin-imessage .im-plus { width: 30px; height: 30px; }
+.cs.skin-imessage .im-input { min-height: 36px; border-radius: 18px; }
+
+/* 06 — Google Messages / Android SMS */
+.cs.skin-android_sms {
+  --and-incoming: #F0F1F5;
+  --and-outgoing: #D3E3FD;
+  --and-ink: #1B1B1F;
+  --and-meta: #666A73;
+}
+.cs.skin-android_sms .and-row { margin-block: 3px; gap: 6px; }
+.cs.skin-android_sms .and-stack { max-width: 82%; gap: 2px; }
+.cs.skin-android_sms .and-bubble {
+  padding: 9px 13px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.cs.skin-android_sms .and-bubble.them {
+  color: var(--and-ink);
+  background: var(--and-incoming);
+  border-bottom-left-radius: 5px;
+}
+.cs.skin-android_sms .and-bubble.me {
+  color: var(--and-ink);
+  background: var(--and-outgoing);
+  border-bottom-right-radius: 5px;
+}
+.cs.skin-android_sms .and-time { color: var(--and-meta); font-size: 10px; }
+.cs.skin-android_sms .and-head { min-height: 52px; }
+.cs.skin-android_sms .and-comp { gap: 8px; }
+.cs.skin-android_sms .and-input { min-height: 40px; border-radius: 22px; }
+.cs.skin-android_sms .and-cbtn { width: 34px; height: 34px; }
+
+/* 07 — iPhone SMS: green SMS, intentionally distinct from iMessage */
+.cs.skin-iphone_sms {
+  --iph-incoming: #E9E9EB;
+  --iph-outgoing: #34C759;
+  --iph-ink: #111111;
+}
+.cs.skin-iphone_sms .iph-row { margin-block: 2px; gap: 5px; }
+.cs.skin-iphone_sms .iph-bubble {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.32;
+}
+.cs.skin-iphone_sms .iph-bubble.them {
+  color: var(--iph-ink);
+  background: var(--iph-incoming);
+  border-bottom-left-radius: 5px;
+}
+.cs.skin-iphone_sms .iph-bubble.me {
+  color: #fff;
+  background: var(--iph-outgoing);
+  border-bottom-right-radius: 5px;
+}
+.cs.skin-iphone_sms .iph-date,
+.cs.skin-iphone_sms .iph-read { font-size: 10px; }
+.cs.skin-iphone_sms .iph-comp { gap: 8px; }
+.cs.skin-iphone_sms .iph-plus { width: 30px; height: 30px; }
+.cs.skin-iphone_sms .iph-input { min-height: 36px; border-radius: 18px; }
+
+/* 08 — Discord: deliberately flat, grouped author rows */
+.cs.skin-discord {
+  --dc-ink: #2E3338;
+  --dc-muted: #747F8D;
+  --dc-accent: #5865F2;
+}
+.cs.skin-discord .dc-row { display: flex; gap: 10px; padding: 5px 10px 3px; }
+.cs.skin-discord .dc-av,
+.cs.skin-discord .dc-meav { width: 32px; height: 32px; flex: 0 0 32px; }
+.cs.skin-discord .dc-main { flex: 1; min-width: 0; }
+.cs.skin-discord .dc-meta { display: flex; align-items: baseline; gap: 6px; }
+.cs.skin-discord .dc-meta strong { color: var(--dc-ink); font-size: 12px; font-weight: 650; }
+.cs.skin-discord .dc-meta span { color: var(--dc-muted); font-size: 9px; }
+.cs.skin-discord .dc-text { color: var(--dc-ink); font-size: 13px; line-height: 1.38; }
+.cs.skin-discord .dc-comp { gap: 7px; }
+.cs.skin-discord .dc-input { min-height: 38px; border-radius: 8px; }
+.cs.skin-discord .dc-cbtn { width: 29px; height: 30px; }
+
+/* 09 — Snapchat: sender-labelled blocks, not generic chat bubbles */
+.cs.skin-snapchat {
+  --sc-yellow: #FFFC00;
+  --sc-ink: #161616;
+  --sc-muted: #929292;
+}
+.cs.skin-snapchat .sc-block { margin: 9px 10px; }
+.cs.skin-snapchat .sc-who { display: block; margin: 0 0 4px 2px; font-size: 9px; letter-spacing: .06em; }
+.cs.skin-snapchat .sc-bar {
+  max-width: 82%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.34;
+}
+.cs.skin-snapchat .sc-bar.them { color: var(--sc-ink); background: #F0F0F0; }
+.cs.skin-snapchat .sc-bar.me { color: var(--sc-ink); background: var(--sc-yellow); }
+.cs.skin-snapchat .sc-meta { margin-top: 3px; color: var(--sc-muted); font-size: 9px; }
+.cs.skin-snapchat .sc-comp { gap: 6px; }
+.cs.skin-snapchat .sc-input { min-height: 38px; border-radius: 20px; }
+.cs.skin-snapchat .sc-cbtn { width: 27px; height: 30px; }
+
+/* 10 — ChatGPT */
+.cs.skin-chatgpt {
+  --cg-ink: #0D0D0D;
+  --cg-muted: #777777;
+  --cg-user-bg: #F4F4F4;
+  --cg-accent: #10A37F;
+}
+.cs.skin-chatgpt .ai-row { margin-block: 9px; }
+.cs.skin-chatgpt .ai-user {
+  max-width: 82%;
+  padding: 9px 13px;
+  border-radius: 18px;
+  background: var(--cg-user-bg);
+  color: var(--cg-ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cs.skin-chatgpt .ai-answer {
+  padding: 0;
+  background: transparent;
+  color: var(--cg-ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cs.skin-chatgpt .ai-actions { color: var(--cg-muted); gap: 12px; }
+.cs.skin-chatgpt .ai-model { font-size: 10px; }
+.cs.skin-chatgpt .cg-comp .ai-inputpill { min-height: 44px; border-radius: 23px; }
+
+/* 11 — Claude */
+.cs.skin-claude {
+  --cl-ink: #292724;
+  --cl-muted: #81796F;
+  --cl-user-bg: #F2F0EC;
+  --cl-accent: #D97757;
+}
+.cs.skin-claude .ai-row { margin-block: 11px; }
+.cs.skin-claude .ai-user {
+  max-width: 82%; padding: 9px 13px; border-radius: 16px;
+  color: var(--cl-ink); background: var(--cl-user-bg);
+  font-size: 14px; line-height: 1.45;
+}
+.cs.skin-claude .ai-answer {
+  padding: 0; background: transparent; color: var(--cl-ink);
+  font-size: 14px; line-height: 1.58;
+}
+.cs.skin-claude .ai-actions { color: var(--cl-muted); gap: 13px; }
+.cs.skin-claude .ai-model { color: var(--cl-muted); font-size: 10px; }
+.cs.skin-claude .ai-comp .ai-inputpill { min-height: 46px; border-radius: 18px; }
+
+/* 12 — Gemini */
+.cs.skin-gemini {
+  --gm-ink: #202124;
+  --gm-muted: #777B82;
+  --gm-user-bg: #F0F4F9;
+  --gm-blue: #4285F4;
+  --gm-purple: #A142F4;
+}
+.cs.skin-gemini .ai-row { margin-block: 9px; }
+.cs.skin-gemini .ai-user {
+  max-width: 82%; padding: 9px 13px; border-radius: 18px;
+  color: var(--gm-ink); background: var(--gm-user-bg);
+  font-size: 14px; line-height: 1.42;
+}
+.cs.skin-gemini .ai-answer {
+  padding: 0; background: transparent; color: var(--gm-ink);
+  font-size: 14px; line-height: 1.52;
+}
+.cs.skin-gemini .ai-actions { color: var(--gm-muted); gap: 12px; }
+.cs.skin-gemini .ai-model { font-size: 10px; }
+.cs.skin-gemini .ai-comp .ai-inputpill { min-height: 44px; border-radius: 22px; }
+
+/* 13 — Grok */
+.cs.skin-grok {
+  --gk-ink: #171717;
+  --gk-muted: #777777;
+  --gk-user-bg: #F1F1F1;
+  --gk-line: #E5E5E5;
+}
+.cs.skin-grok .ai-row { margin-block: 8px; }
+.cs.skin-grok .ai-user {
+  max-width: 82%; padding: 9px 13px; border-radius: 16px;
+  color: var(--gk-ink); background: var(--gk-user-bg);
+  font-size: 14px; line-height: 1.4;
+}
+.cs.skin-grok .ai-answer {
+  padding: 0; background: transparent; color: var(--gk-ink);
+  font-size: 14px; line-height: 1.5;
+}
+.cs.skin-grok .ai-actions { color: var(--gk-muted); gap: 12px; }
+.cs.skin-grok .ai-model { font-size: 10px; }
+.cs.skin-grok .ai-comp .ai-inputpill { min-height: 44px; border: 1px solid var(--gk-line); border-radius: 22px; }
+
+/* 14 — Perplexity */
+.cs.skin-perplexity {
+  --px-ink: #202A32;
+  --px-muted: #74818B;
+  --px-user-bg: #F1F5F7;
+  --px-accent: #20B8CD;
+}
+.cs.skin-perplexity .ai-row { margin-block: 10px; }
+.cs.skin-perplexity .ai-user {
+  max-width: 82%; padding: 9px 13px; border-radius: 16px;
+  color: var(--px-ink); background: var(--px-user-bg);
+  font-size: 14px; line-height: 1.42;
+}
+.cs.skin-perplexity .ai-answer {
+  padding: 0; background: transparent; color: var(--px-ink);
+  font-size: 14px; line-height: 1.54;
+}
+.cs.skin-perplexity .ai-actions { color: var(--px-muted); gap: 12px; }
+.cs.skin-perplexity .ai-model { font-size: 10px; }
+.cs.skin-perplexity .ai-comp .ai-inputpill { min-height: 44px; border: 1px solid #DCE5E9; border-radius: 18px; }
+
+/* Platform-specific finishing touches */
+.cs.cs-ios .cs-status { font-size: 11px; }
+.cs.cs-android .cs-status.cs-status-and { font-size: 11px; }
+
+/* Guardrail: never let generic chat styles flatten the app-specific shapes. */
+.cs.skin-reddit .rd-text,
+.cs.skin-discord .dc-text,
+.cs.skin-chatgpt .ai-answer,
+.cs.skin-claude .ai-answer,
+.cs.skin-gemini .ai-answer,
+.cs.skin-grok .ai-answer,
+.cs.skin-perplexity .ai-answer { border: 0; box-shadow: none; }

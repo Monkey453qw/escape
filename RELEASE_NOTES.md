@@ -1,30 +1,54 @@
-# Escape v0.1 - Milestone 1 test build
+# Escape v1.0
 
-This is a test APK for the Android foundation and the real phone-call flow.
-It is not the full Escape app yet. The chat skins and settings are not built.
+Escape is a complete offline Android app for fake chat screens and fake
+incoming phone calls. Everything stays on the phone. No account, no cloud, no
+analytics and no internet permission.
 
 ## Install
 
-1. Download `Escape-v0.1-arm64-v8a.apk` from this release.
-2. Open it on your phone. Allow "Install unknown apps" for your browser or
-   files app when Android asks.
-3. Open Escape. The test page opens directly. No onboarding is shown.
+1. Download `Escape-v1.0-arm64-v8a.apk` from this release.
+2. Open it on an arm64-v8a phone with Android 10 (API 29) or newer.
+3. Allow "Install unknown apps" for your browser or file manager when Android
+   asks. The APK is debug-signed.
+4. Open **Escape**. The app opens on Home with four sample chats.
 
-This APK is debug-signed. It builds for arm64-v8a phones on Android 10 or newer.
+## Quick use
 
-## Test the call flow
+- **Chats:** Tap **Create**, pick one of 15 chat styles, then tap a bubble or
+  **Add message** to edit. Details, look, background, avatars, replies,
+  stickers, reactions, system messages, call records, group chats and text
+  styles are all in the editor. Undo and redo are in the editor header.
+- **Save:** Chats save automatically on the phone. Leaving the editor ends the
+  undo session, as specified.
+- **Export:** Open a chat, tap **Export**, pick PNG, JPEG or WebP, then
+  **Save image** (goes to `Pictures/Escape` in the gallery) or **Share**.
+  No watermark by default. Android's status and navigation bars are never in
+  the export. The chat's own status bar is off by default.
+- **Incoming call:** Open **Call setup**, enable **Escape calls** in phone
+  settings once (default dialer is not required), choose a caller, optional
+  photo, delay (5/10/20/30 seconds), vibrate, ringtone and auto-end, then tap
+  **Start incoming call**. A notification countdown lets you cancel. Android's
+  own dialer shows the call. Unanswered calls end after 30 seconds. Answered
+  calls stay silent until you end them.
+- **Presets and triggers:** Save call presets from Call setup. Use the
+  **Fake call** Quick Settings tile, the launcher shortcut, or send the
+  external intent:
+  `adb shell am start -a io.github.monkey453qw.escape.action.TRIGGER_FAKE_CALL`
+  Tasker and MacroDroid can send the same activity intent. Confirmation is on
+  by default; attempts appear in Automation history.
+- **Settings:** All 15 sections (84 rows) save on the phone. App lock uses
+  biometrics or the device screen lock, with a graceful fallback. Backup
+  export/import uses the Android file picker and a local ZIP with JSON and
+  images.
+- **Backup:** Settings > Data & storage > **Export backup** / **Import backup**.
 
-1. Tap **Enable calling account**. Android opens the calling-account settings.
-2. Turn on **Escape calls**, then go back to Escape.
-3. Type a caller name and number. Pick a delay of 5, 10 or 20 seconds.
-4. Lock the phone or leave Escape in the background if you want.
-5. Tap **Test incoming call**. A countdown notification appears with **Cancel**.
-6. The phone's own dialer shows the incoming call.
-7. Answer it: the call connects with no sound. End it from the phone's call UI.
-8. Trigger again and let it ring. It ends by itself after 30 seconds.
-9. Trigger again and decline it from the phone's call UI.
+## What needs a real phone check
 
-## Test local storage
+- Android Telecom incoming call display, answer, decline, missed timeout,
+  ringtone, vibration and caller photo best effort vary by phone maker and
+  default Phone app.
+- Gallery saving, Android share sheet, SAF backup pickers, biometric app lock,
+  notifications, Quick Settings tile, launcher shortcut and external intents.
+- The app is debug-signed, not release-signed with a private key.
 
-Type a title and text in **Local storage test**, tap **Save test chat**,
-force-stop Escape, then open it again. The saved chat loads from the phone.
+Source code for this APK: https://github.com/Monkey453qw/escape (GPLv3).
