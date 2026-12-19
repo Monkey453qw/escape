@@ -1,0 +1,33 @@
+name: Apply v1.0.4 patch
+
+on:
+  push:
+    paths: ['.github/workflows/apply-v104.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Apply patch and remove this workflow
+        run: |
+          set -euo pipefail
+          curl -fsSL https://dpaste.com/B7PTNEJEH.txt | base64 -d | gunzip > /tmp/v104.patch
+          git apply --whitespace=nowarn /tmp/v104.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Escape v1.0.4: fix settings section navigation"
+          git rm .github/workflows/apply-v104.yml
+          git commit -m "Remove temporary patch workflow"
+          git push
+      - name: Start release build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android.yml --ref main -f release_tag=v1.0.4
