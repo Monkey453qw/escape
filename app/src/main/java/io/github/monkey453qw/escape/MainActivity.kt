@@ -86,6 +86,7 @@ class MainActivity : Activity(), EscapeHost {
 
     private var askedNotificationThisProcess = false
     private var pageReady = false
+    private var imeWasVisible = false
     private var pendingEvent: String? = null
 
     // App lock and privacy policy.
@@ -211,11 +212,13 @@ class MainActivity : Activity(), EscapeHost {
                 // exactly the content viewport. Export draws this view and
                 // therefore never includes the Android status/navigation bars.
                 val lp = view.layoutParams as FrameLayout.LayoutParams
+                var imeVisible = false
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     val bars = insets.getInsets(
                         WindowInsets.Type.systemBars() or WindowInsets.Type.ime()
                     )
                     lp.setMargins(bars.left, bars.top, bars.right, bars.bottom)
+                    imeVisible = insets.isVisible(WindowInsets.Type.ime())
                 } else {
                     @Suppress("DEPRECATION")
                     lp.setMargins(
@@ -224,8 +227,21 @@ class MainActivity : Activity(), EscapeHost {
                         insets.systemWindowInsetRight,
                         insets.systemWindowInsetBottom
                     )
+                    @Suppress("DEPRECATION")
+                    imeVisible = insets.systemWindowInsetBottom > 0
                 }
                 view.layoutParams = lp
+                if (imeWasVisible && !imeVisible) {
+                    // Keyboard closed: clear any viewport pan or leftover focus.
+                    view.post {
+                        scrollTo(0, 0)
+                        evaluateJavascript(
+                            "(function(){try{var a=document.activeElement;if(a&&a.blur)a.blur();window.scrollTo(0,0);}catch(e){}})();",
+                            null
+                        )
+                    }
+                }
+                imeWasVisible = imeVisible
                 insets
             }
         }

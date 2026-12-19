@@ -1231,7 +1231,12 @@
         scaleThumbs($('screen-chats'));
       }
       window.addEventListener('resize', onViewportChange);
-      if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', onViewportChange);
+        window.visualViewport.addEventListener('scroll', function () {
+          if (window.visualViewport.offsetTop || window.visualViewport.pageTop) onViewportChange();
+        });
+      }
       self.renderRecent();
       self.updateUndoButtons();
       if ((!E().getVal || E().getVal('restoreSession') !== false) && window.__escapeBoot && window.__escapeBoot.lastProjectId) {

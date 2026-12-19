@@ -1,11 +1,8 @@
-# Escape v1.0.10
+# Escape v1.0.11
 
-Layout and icon fix release. Installs over v1.0.9. Source: https://github.com/Monkey453qw/escape
+Keyboard layout fix release. Installs over v1.0.10. Source: https://github.com/Monkey453qw/escape
 
 ## Editor layout
-- Stopped the editor screen from scrolling itself, which caused the blank bottom band and hid the top bar.
-- The WebView is now locked to the screen, so the top bar stays visible after edit or keyboard closes.
-- The preview still rescales cleanly on size changes.
-
-## Icons
-- Fixed the Gemini icon crop so it is centered and the same size as the others.
+- Stopped the page from panning up when the keyboard opens, so the top bar no longer hides under the status bar.
+- Closing a text sheet now blurs the field and resets the scroll position.
+- The Android shell resets the view when the keyboard closes.
