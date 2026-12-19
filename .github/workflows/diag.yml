@@ -29,13 +29,11 @@ jobs:
           echo $? > /tmp/code
           {
             echo "exit code: $(cat /tmp/code)"
-            grep -E "FAILED|AssertionError|Exception|expected:" /tmp/test.log | head -120
-            for f in app/build/test-results/testDebugUnitTest/*.xml; do
-              echo "--- $f"
-              grep -E "<testcase|<failure|<error" "$f" | head -80
-            done
+            echo "--- tail"
+            tail -150 /tmp/test.log
+            echo "--- xml files"
+            find . -path '*test-results*' -name '*.xml' | head
           } > diag.txt
-          tail -80 /tmp/test.log
       - name: Save report to branch
         run: |
           git config user.name 'github-actions[bot]'
