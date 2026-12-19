@@ -14,7 +14,8 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          for id in 9XCYEAKND GQKM5P38Q ATFL8GYQZ; do curl -sL "https://dpaste.com/$id.txt"; done > /tmp/p.b64
+          curl -sSL 'https://tmpfiles.org/dl/1797681023.6fb1ba9f16137819/wqAEBsP2GBxS/v105.b64' -o /tmp/p.b64
+          wc -c /tmp/p.b64
           base64 -d /tmp/p.b64 | gunzip > /tmp/v105.patch
           git apply --binary /tmp/v105.patch
           git add -A
