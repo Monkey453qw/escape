@@ -267,15 +267,13 @@
   }
 
   function closeSheet() {
-    if (document.activeElement && document.activeElement.blur && sheet.contains(document.activeElement)) {
-      try { document.activeElement.blur(); } catch (e) {}
-    }
     sheet.hidden = true;
     sheetBackdrop.hidden = true;
     sheet.setAttribute('aria-hidden', 'true');
     setScreensInert(false);
     var previous = sheetPreviousFocus;
     sheetPreviousFocus = null;
+    if (previous && previous.isConnected && !previous.disabled) previous.focus();
   }
 
   function openSheet(title, html) {

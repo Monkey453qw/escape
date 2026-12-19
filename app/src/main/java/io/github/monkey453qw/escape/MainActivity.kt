@@ -6,7 +6,6 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
@@ -88,7 +87,6 @@ class MainActivity : Activity(), EscapeHost {
     private var askedNotificationThisProcess = false
     private var pageReady = false
     private var pendingEvent: String? = null
-    private var lastImeHeight = -1
 
     // App lock and privacy policy.
     private var settingAppLock = false
@@ -146,13 +144,13 @@ class MainActivity : Activity(), EscapeHost {
         appLocked = settingAppLock
 
         val canvas = Color.parseColor("#0B1725")
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+
         val container = FrameLayout(this).apply { setBackgroundColor(canvas) }
 
-        webView = KeyboardShieldWebView(this).apply {
+        webView = WebView(this).apply {
             setBackgroundColor(canvas)
-            overScrollMode = android.view.View.OVER_SCROLL_NEVER
-            isVerticalScrollBarEnabled = false
-            isHorizontalScrollBarEnabled = false
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -202,6 +200,28 @@ class MainActivity : Activity(), EscapeHost {
                     )
                 }
             }
+            setOnApplyWindowInsetsListener { view, insets ->
+                // Use layout margins, not padding, so the WebView itself is
+                // exactly the content viewport. Export draws this view and
+                // therefore never includes the Android status/navigation bars.
+                val lp = view.layoutParams as FrameLayout.LayoutParams
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() or WindowInsets.Type.ime()
+                    )
+                    lp.setMargins(bars.left, bars.top, bars.right, bars.bottom)
+                } else {
+                    @Suppress("DEPRECATION")
+                    lp.setMargins(
+                        insets.systemWindowInsetLeft,
+                        insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight,
+                        insets.systemWindowInsetBottom
+                    )
+                }
+                view.layoutParams = lp
+                insets
+            }
         }
 
         bridge = EscapeBridge(applicationContext, this)
@@ -225,10 +245,6 @@ class MainActivity : Activity(), EscapeHost {
             )
         )
         setContentView(container)
-
-        // Single inset owner: the root container pads the system bars and IME.
-        // The WebView stays margin-free and exactly fills the remaining box.
-        configureWindowInsets(container, webView)
 
         if (appLocked) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -306,76 +322,6 @@ class MainActivity : Activity(), EscapeHost {
             webView.destroy()
         }
         super.onDestroy()
-    }
-
-
-    /**
-     * WebView that never learns about the keyboard insets. Chromium resizes and
-     * pans its own viewport when it sees IME insets, and that pan can stay stuck
-     * after the keyboard closes. The root layout reports the keyboard height to
-     * the page instead, and the page lifts its edit panel above the keyboard.
-     */
-    private class KeyboardShieldWebView(context: Context) : WebView(context) {
-        override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val stripped = WindowInsets.Builder(insets)
-                    .setInsets(WindowInsets.Type.ime(), android.graphics.Insets.NONE)
-                    .build()
-                return super.onApplyWindowInsets(stripped)
-            }
-            return super.onApplyWindowInsets(insets)
-        }
-    }
-
-    private fun configureWindowInsets(root: FrameLayout, webView: WebView) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            )
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-            window.isStatusBarContrastEnforced = false
-        }
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val bars = insets.getInsets(
-                    WindowInsets.Type.statusBars() or
-                    WindowInsets.Type.navigationBars() or
-                    WindowInsets.Type.displayCutout()
-                )
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                val imeHeight = insets.getInsets(WindowInsets.Type.ime()).bottom
-                if (imeHeight != lastImeHeight) {
-                    lastImeHeight = imeHeight
-                    webView.evaluateJavascript(
-                        "(function(){var kb=" + imeHeight + "/(window.devicePixelRatio||1);" +
-                            "document.documentElement.style.setProperty('--kb', kb+'px');" +
-                            "if(window.EscapeUI&&window.EscapeUI.onKeyboard){window.EscapeUI.onKeyboard(kb);}})();",
-                        null
-                    )
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                view.setPadding(
-                    insets.systemWindowInsetLeft,
-                    insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight,
-                    insets.systemWindowInsetBottom
-                )
-            }
-            insets
-        }
-        root.requestApplyInsets()
     }
 
     private fun handleBackPressed() {

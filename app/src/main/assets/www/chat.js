@@ -1061,8 +1061,6 @@
         '<path d="M24 7.5v33M12 13h24v22H12zM12 24h24M24 13l-12 11 12 11 12-11-12-11Z"/>' +
         '</g>'
     };
-    var tileIcons = { reddit: 1, chatgpt: 1, claude: 1, gemini: 1, grok: 1, perplexity: 1 };
-    if (tileIcons[skin]) return '<span class="skin-glyph brand-icon-v2 brand-icon-' + skin + '" aria-hidden="true"><img class="brand-img" src="icons/' + skin + '.png" alt=""></span>';
     return '<span class="skin-glyph brand-icon-v2 brand-icon-' + skin + '" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation" focusable="false">' + (icons[skin] || '') + '</svg></span>';
   }
   function compressImg(file, cb) {
@@ -1217,14 +1215,12 @@
       $('exportSaveBtn').addEventListener('click', function () { self.doExport(false); });
       $('exportShareBtn').addEventListener('click', function () { self.doExport(true); });
       $('newPresetBtn').addEventListener('click', function () { self.openPresetForm(null, { name: '', number: '', sec: 10 }); });
-      function onViewportChange() {
+      window.addEventListener('resize', function () {
         if ($('screen-editor').classList.contains('active')) self.scaleEditor();
         if ($('screen-export').classList.contains('active')) self.scaleExport();
         scaleThumbs($('screen-home'));
         scaleThumbs($('screen-chats'));
-      }
-      window.addEventListener('resize', onViewportChange);
-      if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange);
+      });
       self.renderRecent();
       self.updateUndoButtons();
       if ((!E().getVal || E().getVal('restoreSession') !== false) && window.__escapeBoot && window.__escapeBoot.lastProjectId) {
@@ -1478,18 +1474,11 @@
       if (returnTo) this.editorReturn = returnTo;
       if (isNative) EN.req('sessionSet', { projectId: p.id });
       E().showScreen('editor');
-      var edEl = $('screen-editor'); if (edEl) { try { edEl.scrollTop = 0; } catch (e) {} }
       this.renderEditor();
       var self = this;
       requestAnimationFrame(function () { self.scaleEditor(); });
     },
     scaleEditor: function () { scaleFrame($('editorStage'), $('chatFrame')); },
-    onKeyboard: function (kb) {
-      var se = $('screen-editor');
-      if (!se) return;
-      se.classList.toggle('kb-open', kb > 0.5);
-      if (se.classList.contains('active')) this.scaleEditor();
-    },
     renderEditor: function () {
       var p = getProject(this.currentId);
       if (!p) return;

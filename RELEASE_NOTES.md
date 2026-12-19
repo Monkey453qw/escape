@@ -1,8 +1,8 @@
-# Escape v1.0.14
+# Escape v1.0.15
 
-Keyboard layout fix release. Installs over v1.0.13. Source: https://github.com/Monkey453qw/escape
+Rollback release. Installs over v1.0.14 without losing data. Source: https://github.com/Monkey453qw/escape
 
 ## Editor layout
-- The app view never changes size or scroll when the keyboard opens or closes.
-- The editor header no longer moves under the status bar.
-- The message edit box lifts up above the keyboard while you type.
+- This version goes back to the v1.0.7 code, before the editor keyboard patches.
+- All earlier fixes stay: navigation headers, iMessage reactions, Discord rows, Snapchat sent blocks and the Android back button.
+- The new app icons from v1.0.9 are not in this version.
