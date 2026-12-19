@@ -4,7 +4,7 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg-deep); color: var(--text); font-family: "Manrope", "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-body { height: 100dvh; min-height: 0; display: flex; justify-content: center; background:
+body { height: 100%; min-height: 0; display: flex; justify-content: center; overflow: hidden; background:
     radial-gradient(120% 80% at 50% 0%, #101B2C 0%, transparent 55%),
     var(--bg-deep); }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -54,12 +54,14 @@ button:active:not(.switch), .btn:active { transform: scale(.98); transition: tra
 }
 
 
-/* v1.0.8 editor layout lock: screen always fits viewport, no blank bottom gap pushing the header away */
-body { position: fixed; inset: 0; width: 100%; height: auto; overflow: clip; }
-.device { height: 100%; min-height: 0; }
-.screen.editor-screen.active { display: flex; flex-direction: column; height: 100%; max-height: 100%; overflow: hidden; overflow: clip; overscroll-behavior: none; }
+/* v1.0.12 single-owner layout: native root owns system insets; WebView gets the exact content box */
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { display: flex; justify-content: center; min-height: 0; }
+.device { position: relative; width: 100%; max-width: 430px; height: 100%; min-height: 0; overflow: hidden; }
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; }
+.screen.editor-screen.active { display: flex; flex-direction: column; height: 100%; min-height: 0; max-height: 100%; overflow: hidden; }
 .editor-screen .editor-head { position: sticky; top: 0; z-index: 5; }
 @media (min-width: 520px) {
-  body { position: static; height: 100dvh; }
-  .device { height: min(884px, calc(100dvh - 48px)); }
+  body { padding: 24px 0; align-items: center; height: 100%; }
+  .device { height: min(884px, calc(100vh - 48px)); }
 }

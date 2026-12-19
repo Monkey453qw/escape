@@ -276,8 +276,6 @@
     setScreensInert(false);
     var previous = sheetPreviousFocus;
     sheetPreviousFocus = null;
-    try { window.scrollTo(0, 0); } catch (e) {}
-    setTimeout(function () { try { window.scrollTo(0, 0); } catch (e) {} }, 120);
   }
 
   function openSheet(title, html) {

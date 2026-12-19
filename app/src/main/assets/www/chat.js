@@ -1217,26 +1217,14 @@
       $('exportSaveBtn').addEventListener('click', function () { self.doExport(false); });
       $('exportShareBtn').addEventListener('click', function () { self.doExport(true); });
       $('newPresetBtn').addEventListener('click', function () { self.openPresetForm(null, { name: '', number: '', sec: 10 }); });
-      function resetEditorScroll() {
-        var ed = $('screen-editor');
-        if (ed) { try { ed.scrollTop = 0; } catch (e) {} }
-        try { window.scrollTo(0, 0); } catch (e) {}
-      }
-      document.addEventListener('focusout', function () { setTimeout(resetEditorScroll, 60); });
       function onViewportChange() {
-        resetEditorScroll();
         if ($('screen-editor').classList.contains('active')) self.scaleEditor();
         if ($('screen-export').classList.contains('active')) self.scaleExport();
         scaleThumbs($('screen-home'));
         scaleThumbs($('screen-chats'));
       }
       window.addEventListener('resize', onViewportChange);
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', onViewportChange);
-        window.visualViewport.addEventListener('scroll', function () {
-          if (window.visualViewport.offsetTop || window.visualViewport.pageTop) onViewportChange();
-        });
-      }
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange);
       self.renderRecent();
       self.updateUndoButtons();
       if ((!E().getVal || E().getVal('restoreSession') !== false) && window.__escapeBoot && window.__escapeBoot.lastProjectId) {
@@ -1491,7 +1479,6 @@
       if (isNative) EN.req('sessionSet', { projectId: p.id });
       E().showScreen('editor');
       var edEl = $('screen-editor'); if (edEl) { try { edEl.scrollTop = 0; } catch (e) {} }
-      try { window.scrollTo(0, 0); } catch (e) {}
       this.renderEditor();
       var self = this;
       requestAnimationFrame(function () { self.scaleEditor(); });

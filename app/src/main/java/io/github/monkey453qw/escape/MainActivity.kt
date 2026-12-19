@@ -86,7 +86,6 @@ class MainActivity : Activity(), EscapeHost {
 
     private var askedNotificationThisProcess = false
     private var pageReady = false
-    private var imeWasVisible = false
     private var pendingEvent: String? = null
 
     // App lock and privacy policy.
@@ -145,9 +144,6 @@ class MainActivity : Activity(), EscapeHost {
         appLocked = settingAppLock
 
         val canvas = Color.parseColor("#0B1725")
-        window.statusBarColor = canvas
-        window.navigationBarColor = canvas
-
         val container = FrameLayout(this).apply { setBackgroundColor(canvas) }
 
         webView = WebView(this).apply {
@@ -155,9 +151,6 @@ class MainActivity : Activity(), EscapeHost {
             overScrollMode = android.view.View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
-            viewTreeObserver.addOnScrollChangedListener {
-                if (scrollX != 0 || scrollY != 0) scrollTo(0, 0)
-            }
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -207,43 +200,6 @@ class MainActivity : Activity(), EscapeHost {
                     )
                 }
             }
-            setOnApplyWindowInsetsListener { view, insets ->
-                // Use layout margins, not padding, so the WebView itself is
-                // exactly the content viewport. Export draws this view and
-                // therefore never includes the Android status/navigation bars.
-                val lp = view.layoutParams as FrameLayout.LayoutParams
-                var imeVisible = false
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() or WindowInsets.Type.ime()
-                    )
-                    lp.setMargins(bars.left, bars.top, bars.right, bars.bottom)
-                    imeVisible = insets.isVisible(WindowInsets.Type.ime())
-                } else {
-                    @Suppress("DEPRECATION")
-                    lp.setMargins(
-                        insets.systemWindowInsetLeft,
-                        insets.systemWindowInsetTop,
-                        insets.systemWindowInsetRight,
-                        insets.systemWindowInsetBottom
-                    )
-                    @Suppress("DEPRECATION")
-                    imeVisible = insets.systemWindowInsetBottom > 0
-                }
-                view.layoutParams = lp
-                if (imeWasVisible && !imeVisible) {
-                    // Keyboard closed: clear any viewport pan or leftover focus.
-                    view.post {
-                        scrollTo(0, 0)
-                        evaluateJavascript(
-                            "(function(){try{var a=document.activeElement;if(a&&a.blur)a.blur();window.scrollTo(0,0);}catch(e){}})();",
-                            null
-                        )
-                    }
-                }
-                imeWasVisible = imeVisible
-                insets
-            }
         }
 
         bridge = EscapeBridge(applicationContext, this)
@@ -267,6 +223,10 @@ class MainActivity : Activity(), EscapeHost {
             )
         )
         setContentView(container)
+
+        // Single inset owner: the root container pads the system bars and IME.
+        // The WebView stays margin-free and exactly fills the remaining box.
+        configureWindowInsets(container)
 
         if (appLocked) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -344,6 +304,55 @@ class MainActivity : Activity(), EscapeHost {
             webView.destroy()
         }
         super.onDestroy()
+    }
+
+
+    private fun configureWindowInsets(root: FrameLayout) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            )
+        }
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
+        }
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val left: Int
+            val top: Int
+            val right: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val systemBars = insets.getInsets(
+                    WindowInsets.Type.statusBars() or
+                    WindowInsets.Type.navigationBars() or
+                    WindowInsets.Type.displayCutout()
+                )
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                left = systemBars.left
+                top = systemBars.top
+                right = systemBars.right
+                bottom = maxOf(systemBars.bottom, ime.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                run {
+                    left = insets.systemWindowInsetLeft
+                    top = insets.systemWindowInsetTop
+                    right = insets.systemWindowInsetRight
+                    bottom = insets.systemWindowInsetBottom
+                }
+            }
+            view.setPadding(left, top, right, bottom)
+            insets
+        }
+        root.requestApplyInsets()
     }
 
     private fun handleBackPressed() {
