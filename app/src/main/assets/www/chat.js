@@ -1061,6 +1061,8 @@
         '<path d="M24 7.5v33M12 13h24v22H12zM12 24h24M24 13l-12 11 12 11 12-11-12-11Z"/>' +
         '</g>'
     };
+    var tileIcons = { reddit: 1, chatgpt: 1, claude: 1, gemini: 1, grok: 1, perplexity: 1 };
+    if (tileIcons[skin]) return '<span class="skin-glyph brand-icon-v2 brand-icon-' + skin + '" aria-hidden="true"><img class="brand-img" src="icons/' + skin + '.png" alt=""></span>';
     return '<span class="skin-glyph brand-icon-v2 brand-icon-' + skin + '" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation" focusable="false">' + (icons[skin] || '') + '</svg></span>';
   }
   function compressImg(file, cb) {
