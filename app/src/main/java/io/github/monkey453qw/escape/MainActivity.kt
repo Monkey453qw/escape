@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
@@ -87,7 +88,7 @@ class MainActivity : Activity(), EscapeHost {
     private var askedNotificationThisProcess = false
     private var pageReady = false
     private var pendingEvent: String? = null
-    private var imeWasVisible = false
+    private var lastImeHeight = -1
 
     // App lock and privacy policy.
     private var settingAppLock = false
@@ -147,7 +148,7 @@ class MainActivity : Activity(), EscapeHost {
         val canvas = Color.parseColor("#0B1725")
         val container = FrameLayout(this).apply { setBackgroundColor(canvas) }
 
-        webView = WebView(this).apply {
+        webView = KeyboardShieldWebView(this).apply {
             setBackgroundColor(canvas)
             overScrollMode = android.view.View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
@@ -308,6 +309,24 @@ class MainActivity : Activity(), EscapeHost {
     }
 
 
+    /**
+     * WebView that never learns about the keyboard insets. Chromium resizes and
+     * pans its own viewport when it sees IME insets, and that pan can stay stuck
+     * after the keyboard closes. The root layout reports the keyboard height to
+     * the page instead, and the page lifts its edit panel above the keyboard.
+     */
+    private class KeyboardShieldWebView(context: Context) : WebView(context) {
+        override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val stripped = WindowInsets.Builder(insets)
+                    .setInsets(WindowInsets.Type.ime(), android.graphics.Insets.NONE)
+                    .build()
+                return super.onApplyWindowInsets(stripped)
+            }
+            return super.onApplyWindowInsets(insets)
+        }
+    }
+
     private fun configureWindowInsets(root: FrameLayout, webView: WebView) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
@@ -327,12 +346,6 @@ class MainActivity : Activity(), EscapeHost {
             window.isNavigationBarContrastEnforced = false
             window.isStatusBarContrastEnforced = false
         }
-        // Native scroll lock: the WebView must never keep a scroll offset.
-        webView.viewTreeObserver.addOnScrollChangedListener {
-            if (webView.scrollX != 0 || webView.scrollY != 0) {
-                webView.scrollTo(0, 0)
-            }
-        }
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val bars = insets.getInsets(
@@ -341,30 +354,16 @@ class MainActivity : Activity(), EscapeHost {
                     WindowInsets.Type.displayCutout()
                 )
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                val imeVisible = insets.isVisible(WindowInsets.Type.ime())
-                if (imeWasVisible && !imeVisible) {
-                    webView.post {
-                        webView.scrollTo(0, 0)
-                        webView.evaluateJavascript(
-                            """
-                            (function() {
-                                window.scrollTo(0, 0);
-                                document.documentElement.scrollTop = 0;
-                                document.body.scrollTop = 0;
-                                if (document.activeElement && document.activeElement.blur) {
-                                    document.activeElement.blur();
-                                }
-                            })();
-                            """.trimIndent(),
-                            null
-                        )
-                        webView.post {
-                            webView.scrollTo(0, 0)
-                            webView.evaluateJavascript("window.scrollTo(0, 0);", null)
-                        }
-                    }
+                val imeHeight = insets.getInsets(WindowInsets.Type.ime()).bottom
+                if (imeHeight != lastImeHeight) {
+                    lastImeHeight = imeHeight
+                    webView.evaluateJavascript(
+                        "(function(){var kb=" + imeHeight + "/(window.devicePixelRatio||1);" +
+                            "document.documentElement.style.setProperty('--kb', kb+'px');" +
+                            "if(window.EscapeUI&&window.EscapeUI.onKeyboard){window.EscapeUI.onKeyboard(kb);}})();",
+                        null
+                    )
                 }
-                imeWasVisible = imeVisible
             } else {
                 @Suppress("DEPRECATION")
                 view.setPadding(

@@ -2713,3 +2713,8 @@
 
 /* v1.0.9 brand tiles: reference image icons for reddit, chatgpt, claude, gemini, grok, perplexity */
 .skin-glyph.brand-icon-v2 img.brand-img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+
+
+/* v1.0.14: the keyboard overlays the page. The edit panel lifts above it. */
+:root { --kb: 0px; }
+.editor-screen.kb-open { padding-bottom: calc(12px + var(--safe-bottom) + var(--kb)); }

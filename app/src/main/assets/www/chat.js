@@ -1484,6 +1484,12 @@
       requestAnimationFrame(function () { self.scaleEditor(); });
     },
     scaleEditor: function () { scaleFrame($('editorStage'), $('chatFrame')); },
+    onKeyboard: function (kb) {
+      var se = $('screen-editor');
+      if (!se) return;
+      se.classList.toggle('kb-open', kb > 0.5);
+      if (se.classList.contains('active')) this.scaleEditor();
+    },
     renderEditor: function () {
       var p = getProject(this.currentId);
       if (!p) return;
