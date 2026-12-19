@@ -128,7 +128,12 @@
     <!-- SETTINGS -->
     <div class="screen" id="screen-settings">
       <div class="settings-body">
-        <h2 class="big-title" tabindex="-1">Settings</h2>
+        <div class="settings-head">
+          <button class="icon-btn back" data-back aria-label="Back" id="settingsRootBack">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+          </button>
+          <h2 class="big-title" tabindex="-1">Settings</h2>
+        </div>
         <label class="search-wrap">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
           <input id="settingsSearch" type="search" autocomplete="off" placeholder="Find a setting" aria-label="Search settings">

@@ -339,9 +339,7 @@ class MainActivity : Activity(), EscapeHost {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            handleBackPressed()
-        }
+        handleBackPressed()
     }
 
     // ---------- EscapeHost: calls, permissions, pickers ----------

@@ -913,8 +913,16 @@
     var nm = nameInput.value.trim() || 'Preset';
     window.EscapeUI.openPresetForm(null, { name: nm, number: numberInput.value.trim(), sec: state.delay });
   });
+  function settingsBack() {
+    if (settingsSearch.value) { settingsSearch.value = ''; renderSettings(''); screens.settings.scrollTop = 0; return true; }
+    if (activeSection >= 0) { activeSection = -1; renderSettings(''); screens.settings.scrollTop = 0; return true; }
+    return false;
+  }
   document.querySelectorAll('[data-back]').forEach(function (b) {
-    b.addEventListener('click', function () { showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); });
+    b.addEventListener('click', function () {
+      if (b.id === 'settingsRootBack' && screens.settings.classList.contains('active') && settingsBack()) { buzz('selection'); return; }
+      showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent();
+    });
   });
   sheetBackdrop.addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) {
@@ -1384,7 +1392,11 @@
   window.EscapeBack = function () {
     if (!sheet.hidden) { closeSheet(); return true; }
     if (!countdown.hidden) { cancelCountdown(); toast('Countdown cancelled'); return true; }
-    if (screens.settings.classList.contains('active') || screens.call.classList.contains('active') || screens.presets.classList.contains('active') || screens.chats.classList.contains('active')) {
+    if (screens.settings.classList.contains('active')) {
+      if (settingsBack()) return true;
+      showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); return true;
+    }
+    if (screens.call.classList.contains('active') || screens.presets.classList.contains('active') || screens.chats.classList.contains('active')) {
       showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); return true;
     }
     if (screens.picker.classList.contains('active')) {
