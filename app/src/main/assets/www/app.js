@@ -79,7 +79,6 @@
       { key: 'hideNotif', title: 'Hide sensitive notifications', desc: 'Keep chat text out of alerts.', type: 'toggle', def: true },
       { key: 'clearTemp', title: 'Clear temporary files', desc: 'Remove cached renders.', type: 'action', label: 'Clear', action: 'clearTemp' },
       { key: 'clearRecent', title: 'Clear recent edits', desc: 'Empty the Recent edits list on Home.', type: 'action', label: 'Clear', action: 'clearRecent' },
-      { key: 'clearAllData', title: 'Clear all local data', desc: 'Delete edits and reset settings.', type: 'action', label: 'Clear all', action: 'clearAllData' },
       { key: 'privacyInfo', title: 'Privacy details', desc: 'How Escape handles your data.', type: 'action', label: 'Read', action: 'privacyInfo' }
     ]},
     { title: 'Notifications', items: [
@@ -106,8 +105,8 @@
       { key: 'storageUsage', title: 'Storage usage', desc: 'Space used by edits and media.', type: 'action', label: 'View', action: 'storageUsage' },
       { key: 'exportBackup', title: 'Export project backup', desc: 'Save a portable backup archive.', type: 'action', label: 'Export', action: 'exportBackup' },
       { key: 'importBackup', title: 'Import project backup', desc: 'Restore from a backup archive.', type: 'action', label: 'Import', action: 'importBackup' },
-      { key: 'resetSettings', title: 'Reset default settings', desc: 'Keep projects, restore defaults.', type: 'action', label: 'Reset', action: 'resetSettings' },
-      { key: 'deleteAll', title: 'Delete all data', desc: 'Remove every project and setting.', type: 'action', label: 'Delete', action: 'deleteAll' }
+      { key: 'resetSettings', title: 'Reset settings', desc: 'Keep projects, restore defaults.', type: 'action', label: 'Reset', action: 'resetSettings' },
+      { key: 'deleteAll', title: 'Erase all data', desc: 'Remove every project and setting.', type: 'action', label: 'Erase', action: 'deleteAll' }
     ]},
     { title: 'Advanced & diagnostics', items: [
       { key: 'debugLog', title: 'Debug logging', desc: 'Keep extra technical logs.', type: 'toggle', def: false },
@@ -156,7 +155,17 @@
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsState)); } catch (e) {}
   }
 
-  var state = { delay: 10, countTimer: null, callTimer: null, callSecs: 0 };
+  var state = {
+    delay: 10,
+    countTimer: null,
+    callTimer: null,
+    callSecs: 0,
+    countLeft: 0,
+    countTotal: 0,
+    scheduledAt: 0,
+    ringingFallback: null,
+    countdownCaller: null
+  };
 
   var screens = { home: $('screen-home'), call: $('screen-call'), settings: $('screen-settings'), chats: $('screen-chats'), picker: $('screen-picker'), editor: $('screen-editor'), presets: $('screen-presets'), export: $('screen-export') };
   var device = $('device');
@@ -167,22 +176,49 @@
   var sheetBody = $('sheetBody');
   var toastEl = $('toast');
   var toastTimer = null;
+  var toastQueue = [];
+  var toastBusy = false;
+  var toastExitTimer = null;
 
-  function buzz(ms) {
+  var HAPTIC = { selection: 6, button: 8, error: 20 };
+
+  function buzz(kind) {
     if (!getVal('haptics')) return;
-    if (getVal('btnFeedback') === false && ms <= 10) return;
-    if (getVal('errorFeedback') === false && ms >= 18) return;
+    var ms = HAPTIC[kind] || 0;
+    if (!ms) return;
+    if (kind === 'button' && getVal('btnFeedback') === false) return;
+    if (kind === 'error' && getVal('errorFeedback') === false) return;
     var pat = getVal('vibratePattern');
     if (pat === 'Short') ms = Math.min(ms, 5);
     else if (pat === 'Long') ms = ms * 2;
     if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} }
   }
 
-  function toast(msg) {
-    toastEl.textContent = msg;
+  function toast(msg, kind) {
+    toastQueue.push({ message: String(msg), kind: kind === 'error' ? 'error' : 'info' });
+    processToastQueue();
+  }
+
+  function processToastQueue() {
+    if (toastBusy || !toastQueue.length) return;
+    toastBusy = true;
+    var item = toastQueue.shift();
+    toastEl.textContent = item.message;
+    toastEl.dataset.kind = item.kind;
     toastEl.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 1900);
+    toastEl.classList.remove('is-exiting');
+    toastEl.classList.add('is-visible');
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove('is-visible');
+      toastEl.classList.add('is-exiting');
+      toastExitTimer = setTimeout(function () {
+        toastEl.hidden = true;
+        toastEl.classList.remove('is-exiting');
+        delete toastEl.dataset.kind;
+        toastBusy = false;
+        processToastQueue();
+      }, 140);
+    }, item.kind === 'error' ? 3500 : 1900);
   }
 
   function applySettings() {
@@ -195,9 +231,16 @@
     document.documentElement.classList.toggle('keyboard-nav-on', getVal('keyboardNav') !== false);
     document.documentElement.lang = getVal('appLang') === 'English (India)' ? 'en-IN' : 'en';
     document.documentElement.style.webkitTextSizeAdjust = getVal('sysFont') === false ? 'none' : '100%';
+    syncPreviewCallButton();
   }
 
+  var previousScreenFocus = {};
+
   function showScreen(name) {
+    var oldScreen = Object.keys(screens).filter(function (k) {
+      return screens[k] && screens[k].classList.contains('active');
+    })[0];
+    if (oldScreen) previousScreenFocus[oldScreen] = document.activeElement;
     Object.keys(screens).forEach(function (k) { if (screens[k]) screens[k].classList.toggle('active', k === name); });
     var tabRoots = ['home', 'chats', 'call', 'presets'];
     bottomNav.classList.toggle('is-hidden', tabRoots.indexOf(name) === -1);
@@ -206,23 +249,59 @@
     $('navPresets').classList.toggle('is-on', name === 'presets');
     $('navCall').classList.toggle('is-on', name === 'call');
     var active = screens[name];
-    if (active) active.scrollTop = 0;
+    if (active) {
+      active.scrollTop = 0;
+      var heading = active.querySelector('h1, h2, [data-screen-heading]');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus();
+      }
+    }
   }
 
   /* ---------- Sheets ---------- */
+  var sheetPreviousFocus = null;
+
+  function setScreensInert(on) {
+    Object.keys(screens).forEach(function (k) { if (screens[k]) screens[k].inert = on; });
+  }
+
   function closeSheet() {
     sheet.hidden = true;
     sheetBackdrop.hidden = true;
+    sheet.setAttribute('aria-hidden', 'true');
+    setScreensInert(false);
+    var previous = sheetPreviousFocus;
+    sheetPreviousFocus = null;
+    if (previous && previous.isConnected && !previous.disabled) previous.focus();
   }
 
   function openSheet(title, html) {
+    if (sheet.hidden) sheetPreviousFocus = document.activeElement;
     sheetTitle.textContent = title;
     sheetBody.innerHTML = html;
     sheet.hidden = false;
     sheetBackdrop.hidden = false;
+    sheet.setAttribute('aria-hidden', 'false');
+    setScreensInert(true);
     var closeBtn = sheetBody.querySelector('.sheet-close:not([data-confirm]):not([data-recent-action])');
     if (closeBtn) closeBtn.addEventListener('click', closeSheet);
+    var first = sheet.querySelector('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]');
+    if (first) first.focus();
+    else sheet.focus();
   }
+
+  sheet.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var controls = Array.prototype.slice.call(
+      sheet.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')
+    ).filter(function (el) { return !el.hidden && el.getClientRects().length; });
+    if (!controls.length) { e.preventDefault(); sheet.focus(); return; }
+    var first = controls[0];
+    var last = controls[controls.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   function confirmAction(title, message, confirmLabel, cb) {
     openSheet(title, '<p class="sheet-note">' + message + '</p><div class="sheet-actions"><button class="sheet-close" data-confirm="no">Cancel</button><button class="sheet-close danger-btn" data-confirm="yes">' + confirmLabel + '</button></div>');
@@ -371,9 +450,9 @@
     $('viewGrid').setAttribute('aria-pressed', recentView === 'grid' ? 'true' : 'false');
     $('viewList').setAttribute('aria-pressed', recentView === 'list' ? 'true' : 'false');
     if (!recentItems.length) {
-      grid.innerHTML = '<div class="recent-empty"><strong>Nothing here yet.</strong>Your conversations and calls will appear here once you create them.<button class="empty-cta" id="emptyCreate">Create a chat</button></div>';
+      grid.innerHTML = '<div class="recent-empty"><strong>Nothing here yet.</strong>Saved on this phone.<button class="empty-cta" id="emptyCreate">Create a chat</button></div>';
       var emptyBtn = $('emptyCreate');
-      if (emptyBtn) emptyBtn.addEventListener('click', function () { buzz(8); openChatNotice('New chat'); });
+      if (emptyBtn) emptyBtn.addEventListener('click', function () { buzz('button'); openChatNotice('New chat'); });
       return;
     }
     grid.innerHTML = recentItems.map(function (r) {
@@ -407,7 +486,7 @@
   }
 
   function openRecentItem(item) {
-    buzz(8);
+    buzz('button');
     openSheet(item.title,
       '<p class="sheet-note">' + esc(item.app) + ' · ' + esc(item.time) + '. Saved on this phone.</p>' +
       '<div class="sheet-actions"><button class="sheet-close danger-btn" data-recent-action="delete">Delete</button><button class="sheet-close" data-recent-action="rename">Rename</button><button class="sheet-close" data-recent-action="duplicate">Duplicate</button></div>' +
@@ -443,11 +522,11 @@
 
   $('viewGrid').addEventListener('click', function () {
     recentView = 'grid'; setVal('_recentView', 'grid')
-    renderRecent(); buzz(6);
+    renderRecent(); buzz('selection');
   });
   $('viewList').addEventListener('click', function () {
     recentView = 'list'; setVal('_recentView', 'list')
-    renderRecent(); buzz(6);
+    renderRecent(); buzz('selection');
   });
 
   /* ---------- Settings screen ---------- */
@@ -461,7 +540,7 @@
     }
     if (it.type === 'chips') {
       return '<div class="mini-chips">' + it.options.map(function (o) {
-        return '<button class="mini-chip ' + (val === o ? 'is-on' : '') + '" data-chip="' + it.key + '" data-val="' + esc(o) + '">' + esc(o) + '</button>';
+        return '<button type="button" class="mini-chip ' + (val === o ? 'is-on' : '') + '" aria-pressed="' + (val === o ? 'true' : 'false') + '" data-chip="' + it.key + '" data-val="' + esc(o) + '">' + esc(o) + '</button>';
       }).join('') + '</div>';
     }
     if (it.type === 'stepper') {
@@ -505,8 +584,14 @@
     'Check engine health and collect reports.',
     'Version, changes and open-source credit.'
   ];
-  var activeSection = parseInt(getVal('_settingsSection') || '0', 10);
-  if (isNaN(activeSection) || activeSection < 0 || activeSection >= SECTIONS.length) activeSection = 0;
+  var activeSection = -1;
+  var SETTINGS_GROUPS = [
+    { title: 'Appearance', secs: [0, 10, 11] },
+    { title: 'Calls', secs: [4, 6, 7, 5] },
+    { title: 'Privacy and data', secs: [1, 2, 3, 8, 9, 12, 13] },
+    { title: 'About', secs: [14] }
+  ];
+  var CHEV_RIGHT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
   function itemHTML(it) {
     return '<div class="set-item"><div class="set-text"><strong>' + esc(it.title) + '</strong><span>' + esc(it.desc) + '</span></div>' + controlHTML(it) + '</div>';
@@ -514,7 +599,7 @@
 
   function renderSegments() {
     segmentRail.innerHTML = SECTIONS.map(function (sec, i) {
-      return '<button class="segment-chip ' + (i === activeSection ? 'is-on' : '') + '" role="tab" aria-selected="' + (i === activeSection ? 'true' : 'false') + '" data-sec="' + i + '">' + esc(SHORT_LABELS[i] || sec.title) + '</button>';
+      return '<button class="segment-chip ' + (i === activeSection ? 'is-on' : '') + '" role="tab" aria-selected="' + (i === activeSection ? 'true' : 'false') + '" aria-pressed="' + (i === activeSection ? 'true' : 'false') + '" data-sec="' + i + '">' + esc(SHORT_LABELS[i] || sec.title) + '</button>';
     }).join('');
     segmentRail.querySelectorAll('.segment-chip').forEach(function (chip) {
       chip.addEventListener('click', function () {
@@ -523,7 +608,7 @@
         renderSettings(settingsSearch.value);
         screens.settings.scrollTop = 0;
         centerActiveChip(getVal('motion') === 'Reduced' ? 'auto' : 'smooth');
-        buzz(6);
+        buzz('selection');
       });
     });
     centerActiveChip('auto');
@@ -538,11 +623,21 @@
     else segmentRail.scrollTo({ left: left, behavior: behavior });
   }
 
+  function renderSettingsIndex() {
+    return SETTINGS_GROUPS.map(function (g) {
+      return '<section class="set-group"><p class="set-group-title">' + esc(g.title) + '</p>' +
+        g.secs.map(function (i) {
+          var sec = SECTIONS[i];
+          return '<button type="button" class="settings-row" data-open-section="' + i + '"><span>' + esc(sec.title) + '</span>' + CHEV_RIGHT + '</button>';
+        }).join('') + '</section>';
+    }).join('');
+  }
+
   function renderSettings(filter) {
     var q = (filter || '').trim().toLowerCase();
     var html = '';
+    segmentWrap.hidden = true;
     if (q) {
-      segmentWrap.hidden = true;
       sectionMeta.hidden = true;
       SECTIONS.forEach(function (sec) {
         var items = sec.items.filter(function (it) {
@@ -552,12 +647,15 @@
         html += '<section class="set-section"><h3 class="set-section-title">' + esc(sec.title) + '</h3>' + items.map(itemHTML).join('') + '</section>';
       });
       if (!html) html = '<p class="set-empty">No setting matches "' + esc(filter) + '".</p>';
+    } else if (activeSection < 0) {
+      sectionMeta.hidden = true;
+      html = renderSettingsIndex();
     } else {
-      segmentWrap.hidden = false;
       sectionMeta.hidden = false;
-      renderSegments();
       var sec = SECTIONS[activeSection];
-      sectionMeta.innerHTML = '<h2 class="section-title">' + esc(sec.title) + '</h2><p class="section-desc">' + esc(SECTION_DESCS[activeSection] || '') + '</p>';
+      sectionMeta.innerHTML = '<button type="button" class="icon-btn back" id="settingsBack" aria-label="Back">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>' +
+        '<div class="set-page-head"><h2 class="section-title" tabindex="-1">' + esc(sec.title) + '</h2><p class="section-desc">' + esc(SECTION_DESCS[activeSection] || '') + '</p></div>';
       html = '<section class="set-section">' + sec.items.map(itemHTML).join('') + '</section>';
       if (activeSection === 5 && getVal('autoHistory') !== false) {
         html += '<section class="set-section"><h3 class="set-section-title">Recent trigger attempts</h3><div id="autoHistoryPanel" class="auto-history"></div></section>';
@@ -566,6 +664,14 @@
     settingsList.innerHTML = html;
     if (activeSection === 5 && !q) renderAutoHistory();
   }
+  sectionMeta.addEventListener('click', function (e) {
+    if (!e.target.closest('#settingsBack')) return;
+    activeSection = -1;
+    if (settingsSearch.value) settingsSearch.value = '';
+    renderSettings('');
+    screens.settings.scrollTop = 0;
+    buzz('selection');
+  });
 
   function historyRows(list) {
     if (!list || !list.length) return '<p class="set-empty">No trigger attempts yet.</p>';
@@ -613,17 +719,26 @@
   settingsList.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
+    if (t.dataset.openSection) {
+      activeSection = parseInt(t.dataset.openSection, 10);
+      renderSettings('');
+      screens.settings.scrollTop = 0;
+      var h = sectionMeta.querySelector('h2');
+      if (h) h.focus();
+      buzz('selection');
+      return;
+    }
     if (t.dataset.toggle) {
       var k = t.dataset.toggle;
       settingsState[k] = !settingsState[k];
       saveSettings(); applySettings();
       t.setAttribute('aria-checked', settingsState[k] ? 'true' : 'false');
-      buzz(8);
+      buzz('button');
       return;
     }
     if (t.dataset.chip) {
       settingsState[t.dataset.chip] = t.dataset.val;
-      saveSettings(); applySettings(); refreshSettings(); buzz(8);
+      saveSettings(); applySettings(); refreshSettings(); buzz('button');
       return;
     }
     if (t.dataset.step) {
@@ -636,7 +751,7 @@
       wrap.querySelector('span').textContent = next + it.unit;
       wrap.querySelectorAll('button')[0].disabled = next <= it.min;
       wrap.querySelectorAll('button')[1].disabled = next >= it.max;
-      buzz(6);
+      buzz('selection');
       return;
     }
     if (t.dataset.picker) { openPicker(t.dataset.picker); return; }
@@ -665,7 +780,7 @@
     sheetBody.querySelectorAll('[data-pick]').forEach(function (b) {
       b.addEventListener('click', function () {
         settingsState[key] = b.dataset.pick;
-        saveSettings(); applySettings(); closeSheet(); refreshSettings(); buzz(8);
+        saveSettings(); applySettings(); closeSheet(); refreshSettings(); buzz('button');
       });
     });
   }
@@ -774,22 +889,25 @@
       openSheet('Open-source licences', '<p class="sheet-note">Escape is licensed under GPLv3. The fake call engine adapts DDOneApps/Phony, licensed under GPLv3. Copyright and licence notices stay with the source.<br><br>Typefaces: Manrope, Inter, Outfit and Source Serif 4, under the SIL Open Font License.</p><button class="sheet-close">Done</button>');
       var lc = sheetBody.querySelector('.sheet-close'); if (lc) lc.addEventListener('click', closeSheet);
     }
-    buzz(8);
+    buzz('button');
   }
 
   /* ---------- Navigation ---------- */
   $('settingsBtn').addEventListener('click', function () {
+    activeSection = -1;
+    if (settingsSearch.value) settingsSearch.value = '';
     refreshSettings();
     showScreen('settings');
-    buzz(8);
+    buzz('button');
   });
-  $('heroCta').addEventListener('click', function () { buzz(8); if (window.EscapeUI) window.EscapeUI.openPicker('new', 'home'); });
-  $('navCall').addEventListener('click', function () { buzz(8); showScreen('call'); });
-  $('navHome').addEventListener('click', function () { buzz(6); showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); });
-  $('navCreate').addEventListener('click', function () { buzz(8); if (window.EscapeUI) window.EscapeUI.openPicker('new', 'home'); });
-  $('navChats').addEventListener('click', function () { buzz(8); if (window.EscapeUI) window.EscapeUI.openChats(); });
-  $('navPresets').addEventListener('click', function () { buzz(8); if (window.EscapeUI) window.EscapeUI.openPresets(); });
-  $('callHistoryBtn').addEventListener('click', function () { buzz(8); openHistorySheet(); });
+  var heroCtaEl = $('heroCta');
+  if (heroCtaEl) heroCtaEl.addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openPicker('new', 'home'); });
+  $('navCall').addEventListener('click', function () { buzz('button'); showScreen('call'); });
+  $('navHome').addEventListener('click', function () { buzz('selection'); showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); });
+  $('navCreate').addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openPicker('new', 'home'); });
+  $('navChats').addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openChats(); });
+  $('navPresets').addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openPresets(); });
+  $('callHistoryBtn').addEventListener('click', function () { buzz('button'); openHistorySheet(); });
   $('savePresetBtn').addEventListener('click', function () {
     if (!window.EscapeUI) return;
     var nm = nameInput.value.trim() || 'Preset';
@@ -800,11 +918,9 @@
   });
   sheetBackdrop.addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      if (!sheet.hidden) closeSheet();
-      else if (!$('callOverlay').hidden) declineOrEnd();
-      else if (screens.settings.classList.contains('active')) showScreen('home');
-    }
+    if (e.key !== 'Escape') return;
+    if (!sheet.hidden) closeSheet();
+    else if (screens.settings.classList.contains('active')) showScreen('home');
   });
 
   /* ---------- Call setup (real Android Telecom flow) ---------- */
@@ -826,18 +942,24 @@
 
   function updateCallPhotoPrev() {
     var el = $('callPhotoPrev');
+    var clearBtn = $('callPhotoClear');
     if (!el) return;
     var url = mediaUrl(callPhoto);
     if (url) el.innerHTML = '<img src="' + esc(url) + '" alt="">';
     else el.textContent = ((nameInput.value || '?').trim().charAt(0) || '?').toUpperCase();
+    if (clearBtn) { clearBtn.hidden = !callPhoto; clearBtn.disabled = !callPhoto; }
   }
 
   function syncCallOptionUI() {
     Array.prototype.forEach.call(document.querySelectorAll('#callVibrateChips .chip'), function (c) {
-      c.classList.toggle('is-on', (c.dataset.callVib === 'true') === (getVal('callVibrate') !== false));
+      var on = (c.dataset.callVib === 'true') === (getVal('callVibrate') !== false);
+      c.classList.toggle('is-on', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     Array.prototype.forEach.call(document.querySelectorAll('#callRingtoneChips .chip'), function (c) {
-      c.classList.toggle('is-on', c.dataset.callRingtone === getVal('ringtone'));
+      var on = c.dataset.callRingtone === getVal('ringtone');
+      c.classList.toggle('is-on', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     var ae = $('callAutoEnd');
     if (ae) {
@@ -848,27 +970,112 @@
 
   var countdown = $('countdown');
   var countNum = $('countNum');
+  var countProgress = $('countProgress');
+  var countLabel = $('countLabel');
+  var countAvatar = $('countAvatar');
+  var countAvatarFallback = $('countAvatarFallback');
+  var countName = $('countName');
+  var countNumber = $('countNumber');
+  var countError = $('countError');
+  var previewCallBtn = $('previewCallBtn');
+  var previewCallOriginalLabel = previewCallBtn ? previewCallBtn.textContent : 'Start incoming call';
+
+  function syncPreviewCallButton() {
+    if (!previewCallBtn) return;
+    var engineOff = getVal('callEngine') === false;
+    var scheduled = !countdown.hidden;
+    previewCallBtn.disabled = engineOff || scheduled;
+    previewCallBtn.textContent = scheduled ? 'Call scheduled' : (previewCallOriginalLabel || 'Start incoming call');
+    var hint = $('callEngineHint');
+    if (!hint && previewCallBtn.parentNode) {
+      hint = document.createElement('p');
+      hint.id = 'callEngineHint';
+      hint.className = 'field-hint';
+      previewCallBtn.parentNode.insertBefore(hint, previewCallBtn.nextSibling);
+    }
+    if (hint) {
+      hint.textContent = engineOff ? 'Call engine is off in Settings.' : '';
+      hint.hidden = !engineOff;
+    }
+  }
+
+  function updateCountdownRing(left, total) {
+    if (!countProgress) return;
+    var C = 515.2;
+    var progress = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+    countProgress.style.strokeDasharray = String(C);
+    countProgress.style.strokeDashoffset = String(C * (1 - progress));
+  }
+
+  function fillCountdownCaller(name, number, photo) {
+    state.countdownCaller = { name: name || 'Unknown caller', number: number || '', photo: photo || '' };
+    countName.textContent = state.countdownCaller.name;
+    countNumber.textContent = number || '';
+    countNumber.hidden = !number;
+    var url = mediaUrl(photo);
+    countAvatar.hidden = !url;
+    countAvatarFallback.hidden = !!url;
+    countAvatarFallback.textContent = (state.countdownCaller.name.charAt(0) || '?').toUpperCase();
+    if (url) {
+      countAvatar.src = url;
+      countAvatar.onerror = function () { countAvatar.hidden = true; countAvatarFallback.hidden = false; };
+    } else {
+      countAvatar.removeAttribute('src');
+    }
+  }
 
   function hideCountdown() {
     if (state.countTimer) { clearInterval(state.countTimer); state.countTimer = null; }
+    if (state.ringingFallback) { clearTimeout(state.ringingFallback); state.ringingFallback = null; }
+    state.countLeft = 0;
+    state.countTotal = 0;
+    state.scheduledAt = 0;
     countdown.hidden = true;
+    countdown.classList.remove('is-ringing');
+    if (countError) { countError.hidden = true; countError.textContent = ''; }
+    syncPreviewCallButton();
   }
 
-  function startCountdown(secs, requestId) {
+  function updateCountdown() {
+    if (!state.scheduledAt || countdown.hidden) return;
+    var remaining = Math.max(0, Math.ceil((state.scheduledAt - Date.now()) / 1000));
+    state.countLeft = remaining;
+    countNum.textContent = String(remaining);
+    updateCountdownRing(remaining, state.countTotal);
+    if (remaining <= 0) {
+      clearInterval(state.countTimer);
+      state.countTimer = null;
+      countdown.classList.add('is-ringing');
+      countLabel.textContent = 'Ringing now';
+      if (state.ringingFallback) clearTimeout(state.ringingFallback);
+      state.ringingFallback = setTimeout(function () {
+        state.ringingFallback = null;
+        if (countdown.hidden || !countdown.classList.contains('is-ringing')) return;
+        if (countError) { countError.textContent = 'The call did not ring. Try again.'; countError.hidden = false; }
+        toast('Call did not start', 'error');
+      }, 3000);
+    }
+  }
+
+  function startCountdown(secs, requestId, caller) {
+    secs = Math.max(0, Number(secs) || 0);
     state.delay = secs;
+    state.countTotal = secs;
     state.countLeft = secs;
-    countNum.textContent = String(secs);
-    countdown.hidden = false;
-    if (state.countTimer) clearInterval(state.countTimer);
-    state.countTimer = setInterval(function () {
-      state.countLeft -= 1;
-      if (state.countLeft <= 0) {
-        countNum.textContent = '0';
-      } else {
-        countNum.textContent = String(state.countLeft);
-      }
-    }, 1000);
+    state.scheduledAt = Date.now() + secs * 1000;
     callRequestId = requestId;
+    if (state.countTimer) clearInterval(state.countTimer);
+    if (state.ringingFallback) { clearTimeout(state.ringingFallback); state.ringingFallback = null; }
+    if (caller) fillCountdownCaller(caller.name, caller.number, caller.photo);
+    countLabel.textContent = 'Ringing in';
+    countNum.textContent = String(secs);
+    countdown.classList.remove('is-ringing');
+    if (countError) { countError.hidden = true; countError.textContent = ''; }
+    updateCountdownRing(secs, secs);
+    countdown.hidden = false;
+    syncPreviewCallButton();
+    updateCountdown();
+    if (!countdown.classList.contains('is-ringing')) state.countTimer = setInterval(updateCountdown, 200);
   }
 
   function cancelCountdown() {
@@ -876,10 +1083,11 @@
     hideCountdown();
     callRequestId = null;
     if (rid && EN.available()) EN.raw('cancelScheduledCall', rid);
+    syncPreviewCallButton();
   }
 
   $('cancelCount').addEventListener('click', function () {
-    buzz(8);
+    buzz('button');
     cancelCountdown();
     toast('Countdown cancelled');
   });
@@ -918,13 +1126,13 @@
   }
 
   function submitCall(name, number, sec, photo, source) {
-    if (!EN.available()) { toast('Native bridge is not available'); return; }
-    if (getVal('callEngine') === false) { toast('Call engine is off in Settings'); buzz(20); return; }
+    if (!EN.available()) { toast('Open this screen in the app.'); return; }
+    if (getVal('callEngine') === false) { toast('Call engine is off in Settings'); buzz('error'); return; }
     if ([5, 10, 20, 30].indexOf(sec) === -1) sec = 10;
     var rid = 'req' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     var r = EN.req('scheduleIncomingCall', buildCallPayload(rid, name, number, sec, photo, source));
     if (!r.ok) {
-      buzz(20);
+      buzz('error');
       if (r.error === 'account_disabled') {
         refreshCallAccount();
         openEnableAccountSheet(r.message);
@@ -933,43 +1141,56 @@
       }
       return;
     }
-    callRequestId = r.requestId;
-    $('overlayName').textContent = r.callerName;
-    $('overlayNumber').textContent = number || '+91 98••• ••210';
-    $('inCallName').textContent = r.callerName;
-    $('inCallNumber').textContent = number || '+91 98••• ••210';
-    startCountdown(r.delaySeconds, r.requestId);
-    toast('Call scheduled in ' + r.delaySeconds + ' seconds');
+    startCountdown(r.delaySeconds, r.requestId, { name: r.callerName || name, number: number, photo: photo });
   }
 
+  function syncCallStatus(text) {
+    var el = $('callAccountStatus');
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+  }
   function refreshCallAccount() {
+    if (!EN.available()) {
+      $('callAccountBox').hidden = true;
+      syncCallStatus('Open this screen in the app.');
+      if ($('callForm')) $('callForm').hidden = true;
+      syncPreviewCallButton();
+      return;
+    }
     if (getVal('callEngine') === false) {
       $('callAccountBox').hidden = true;
-      $('callAccountStatus').textContent = 'Call engine is off in Settings. Turn it on to start a call.';
+      syncCallStatus('Call engine is off in Settings. Turn it on to start a call.');
+      syncPreviewCallButton();
       return;
     }
     var st = EN.raw('getCallEngineStatus');
-    if (!st.ok) { $('callAccountStatus').textContent = st.message || 'Could not read call engine status.'; return; }
+    if (!st.ok) { syncCallStatus(st.message || 'Could not read call engine status.'); return; }
     accountStatus = st;
     var status = st.accountStatus || (st.accountEnabled ? 'enabled' : 'unknown');
     var enabled = status === 'enabled';
     $('callAccountBox').hidden = status !== 'disabled';
-    $('callAccountStatus').textContent = enabled
-      ? 'Escape calls account is on. Unanswered calls end after ' + st.ringTimeoutSeconds + ' seconds.'
-      : (status === 'disabled'
-        ? 'Escape calls account is registered but not enabled yet. Turn it on in phone settings.'
-        : 'Escape calls account is registered and ready. Unanswered calls end after ' + st.ringTimeoutSeconds + ' seconds.');
+    if (enabled) syncCallStatus('');
+    else if (status === 'disabled') syncCallStatus('Escape calls account is registered but not enabled yet. Turn it on in phone settings.');
+    else syncCallStatus('Escape calls account is checking. Try again in a moment.');
     if (enabled && st.onboardingDone !== true) {
       EN.raw('markOnboardingDone');
       if (window.__escapeBoot) window.__escapeBoot.onboardingDone = true;
     }
     if (st.call && st.call.phase === 'scheduled' && st.call.scheduledRequestId && countdown.hidden) {
-      startCountdown(st.call.delaySeconds || state.delay, st.call.scheduledRequestId);
+      var remaining = Number(st.call.remainingSeconds);
+      if (!Number.isFinite(remaining)) remaining = Number(st.call.delaySeconds) || state.delay;
+      startCountdown(Math.max(0, remaining), st.call.scheduledRequestId, {
+        name: st.call.callerName || (state.countdownCaller && state.countdownCaller.name) || 'Unknown caller',
+        number: st.call.callerNumber || (state.countdownCaller && state.countdownCaller.number) || '',
+        photo: st.call.callerPhoto || st.call.photo || (state.countdownCaller && state.countdownCaller.photo) || ''
+      });
     }
+    syncPreviewCallButton();
   }
   window.EscapeCallRefresh = refreshCallAccount;
 
-  $('enableCallsBtn').addEventListener('click', function () { buzz(8); EN.raw('openCallAccountSettings'); });
+  $('enableCallsBtn').addEventListener('click', function () { buzz('button'); EN.raw('openCallAccountSettings'); });
   $('callPhotoBtn').addEventListener('click', function () {
     window.EscMedia.pick('caller_photo', 'gallery', function (ev) {
       callPhoto = ev.ref;
@@ -979,30 +1200,37 @@
       if (ev.error !== 'cancelled') toast(ev.message || 'Could not import the photo');
     });
   });
-  $('callPhotoClear').addEventListener('click', function () { callPhoto = ''; updateCallPhotoPrev(); });
+  $('callPhotoClear').addEventListener('click', function () {
+    if (!callPhoto) return;
+    callPhoto = '';
+    updateCallPhotoPrev();
+    buzz('button');
+    toast('Photo removed');
+  });
   Array.prototype.forEach.call(document.querySelectorAll('#callVibrateChips .chip'), function (c) {
     c.addEventListener('click', function () {
       window.__esc.setVal('callVibrate', c.dataset.callVib === 'true');
-      syncCallOptionUI(); refreshSettings(); buzz(6);
+      syncCallOptionUI(); refreshSettings(); buzz('selection');
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll('#callRingtoneChips .chip'), function (c) {
     c.addEventListener('click', function () {
       window.__esc.setVal('ringtone', c.dataset.callRingtone);
-      syncCallOptionUI(); refreshSettings(); buzz(6);
+      syncCallOptionUI(); refreshSettings(); buzz('selection');
     });
   });
   $('callAutoEnd').addEventListener('click', function () {
     window.__esc.setVal('autoEnd', !getVal('autoEnd'));
-    syncCallOptionUI(); refreshSettings(); buzz(6);
+    syncCallOptionUI(); refreshSettings(); buzz('selection');
   });
 
   Array.prototype.forEach.call(document.querySelectorAll('#delayChips .chip'), function (chip) {
     chip.addEventListener('click', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('#delayChips .chip'), function (c) { c.classList.remove('is-on'); });
+      Array.prototype.forEach.call(document.querySelectorAll('#delayChips .chip'), function (c) { c.classList.remove('is-on'); c.setAttribute('aria-pressed', 'false'); });
       chip.classList.add('is-on');
+      chip.setAttribute('aria-pressed', 'true');
       state.delay = parseInt(chip.dataset.sec, 10) || 10;
-      buzz(6);
+      buzz('selection');
     });
   });
 
@@ -1025,7 +1253,7 @@
       nameField.classList.add('has-error');
       nameError.hidden = false;
       nameInput.focus();
-      buzz(20);
+      buzz('error');
       return;
     }
     var num = numberInput.value.trim();
@@ -1034,7 +1262,7 @@
       numberInput.closest('.field').classList.add('has-error');
       numberError.hidden = false;
       numberInput.focus();
-      buzz(20);
+      buzz('error');
       return;
     }
     submitCall(name, num, state.delay, callPhoto, state.source || 'app');
@@ -1046,20 +1274,32 @@
     hideCountdown();
     callRequestId = null;
   });
-  window.EscapeEvents.on('incomingCallRequested', function () {
-    toast('Calling account accepted the call');
-  });
-  window.EscapeEvents.on('callRinging', function (ev) {
-    hideCountdown();
-    callRequestId = null;
-    toast('Incoming call' + (ev.callerName ? ' from ' + ev.callerName : '') + ' is ringing');
+  window.EscapeEvents.on('incomingCallRequested', function () {});
+  window.EscapeEvents.on('callRinging', function () {
+    if (state.ringingFallback) { clearTimeout(state.ringingFallback); state.ringingFallback = null; }
+    countdown.classList.add('is-ringing');
+    countLabel.textContent = 'Ringing now';
+    if (countError) countError.hidden = true;
     refreshCallAccount();
   });
   window.EscapeEvents.on('callAnswered', function () { toast('Call answered. It stays silent until you end it.'); });
-  window.EscapeEvents.on('callRejected', function () { toast('Call declined'); refreshCallAccount(); });
-  window.EscapeEvents.on('callMissed', function () { toast('Unanswered call ended after 30 seconds'); refreshCallAccount(); });
+  window.EscapeEvents.on('callRejected', function () {
+    hideCountdown();
+    callRequestId = null;
+    toast('Incoming call declined');
+    refreshCallAccount();
+  });
+  window.EscapeEvents.on('callMissed', function () {
+    var timeout = Number(accountStatus.ringTimeoutSeconds);
+    hideCountdown();
+    callRequestId = null;
+    toast(Number.isFinite(timeout) && timeout > 0 ? 'Missed call after ' + timeout + ' seconds' : 'Missed call');
+    refreshCallAccount();
+  });
   window.EscapeEvents.on('callDisconnected', function (ev) {
-    toast(ev.error === 'auto_ended' ? 'Call ended by auto-end' : 'Call ended');
+    hideCountdown();
+    callRequestId = null;
+    toast(ev.error === 'auto_ended' ? 'Incoming call ended automatically' : 'Incoming call ended');
     refreshCallAccount();
   });
   window.EscapeEvents.on('callFailed', function (ev) {
@@ -1069,7 +1309,7 @@
     if (ev.error === 'account_disabled') {
       openEnableAccountSheet(ev.message);
     } else {
-      toast(ev.message || 'Call failed');
+      toast(ev.message || 'Incoming call failed', 'error');
     }
   });
   window.EscapeEvents.on('accountDisabled', function () { refreshCallAccount(); });
@@ -1084,7 +1324,7 @@
     var nm = ev.callerName || getVal('defaultCaller') || 'Unknown caller';
     var sec = [5, 10, 20, 30].indexOf(ev.delaySeconds) >= 0 ? ev.delaySeconds : 10;
     if (ev.confirm) {
-      openSheet('Start fake call?', '<p class="sheet-note">' + esc(nm) + ' will ring in ' + sec + ' seconds.<br>Trigger: ' + esc(ev.source || 'external') + '</p><div class="sheet-actions"><button class="sheet-close" id="triggerCancel">Cancel</button><button class="primary-btn" id="triggerGo">Start call</button></div>');
+      openSheet('Start incoming call?', '<p class="sheet-note">Incoming call from ' + esc(nm) + ' in ' + sec + ' seconds.<br>Trigger: ' + esc(ev.source || 'external') + '</p><div class="sheet-actions"><button class="sheet-close" id="triggerCancel">Cancel</button><button class="primary-btn" id="triggerGo">Start call</button></div>');
       $('triggerCancel').addEventListener('click', closeSheet);
       $('triggerGo').addEventListener('click', function () {
         closeSheet();
@@ -1165,6 +1405,8 @@
   if (window.EscapeUI && window.EscapeUI.init) window.EscapeUI.init();
   renderSettings('');
   syncCallOptionUI();
+  syncPreviewCallButton();
+  updateCountdownRing(0, 1);
   updateCallPhotoPrev();
   var defDelay = parseInt(getVal('defaultDelay'), 10) || 10;
   if ([5, 10, 20, 30].indexOf(defDelay) === -1) defDelay = 10;

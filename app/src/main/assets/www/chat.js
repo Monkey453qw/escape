@@ -674,14 +674,14 @@
       var nextM = p.messages[i + 1];
       var isLast = !nextM || nextM.from !== m.from;
       var rowCls = 'im-row ' + m.from + (isLast ? ' is-last' : '');
+      var tap = (m.reactions && m.reactions.length) ? '<span class="im-tapback">' + m.reactions.map(function (r) { return esc(r.e) + (r.n > 1 ? ' ' + r.n : ''); }).join(' ') + '</span>' : '';
       if (m.kind === 'image' && m.image) {
-        h += '<div class="' + rowCls + '" data-msg="' + m.id + '" role="button" tabindex="0"><div class="im-img"><img src="' + asset(m.image) + '" alt=""></div>' + react(m, 'im-react') + '</div>';
+        h += '<div class="' + rowCls + '" data-msg="' + m.id + '" role="button" tabindex="0">' + tap + '<div class="im-img"><img src="' + asset(m.image) + '" alt=""></div></div>';
       } else if (m.kind === 'sticker') {
-        h += '<div class="' + rowCls + '" data-msg="' + m.id + '" role="button" tabindex="0"><span class="im-sticker">' + esc(m.text || '😂') + '</span>' + react(m, 'im-react') + '</div>';
+        h += '<div class="' + rowCls + '" data-msg="' + m.id + '" role="button" tabindex="0">' + tap + '<span class="im-sticker">' + esc(m.text || '😂') + '</span></div>';
       } else {
         var quote = (m.kind === 'reply' && m.replyText) ? '<div class="im-quote"><strong>' + esc(m.replyName || p.contact.name) + '</strong><span>' + esc(m.replyText) + '</span></div>' : '';
         var glyph = m.kind === 'call' ? '<span class="call-glyph">' + IC.phone + '</span> ' : '';
-        var tap = (m.reactions && m.reactions.length) ? '<span class="im-tapback">' + m.reactions.map(function (r) { return esc(r.e) + (r.n > 1 ? ' ' + r.n : ''); }).join(' ') + '</span>' : '';
         h += '<div class="' + rowCls + '" data-msg="' + m.id + '" role="button" tabindex="0">' + tap + '<div class="im-bubble ' + m.from + '">' + quote + glyph + fmtText(m.text) + '</div></div>';
       }
       if (i === lastMine) h += '<div class="im-read">Read 9:41 AM</div>';
@@ -724,7 +724,7 @@
       '<span class="iph-video">' + IC.cam + '</span></div>';
   }
   function iphBody(p) {
-    var h = '<div class="cs-body iph-body"><div class="iph-date">' + esc(dayText(p, 'iph')) + '</div><div class="iph-spacer"></div>';
+    var h = '<div class="cs-body iph-body"><div class="iph-date">' + esc(dayText(p, 'iph')) + '</div>';
     var lastMine = -1;
     p.messages.forEach(function (m, i) { if (m.from === 'me') lastMine = i; });
     p.messages.forEach(function (m, i) {
@@ -956,11 +956,39 @@
     cs.style.transformOrigin = 'top left';
   }
 
+  function stripPreviewA11y(html) {
+    return html
+      .replace(/<(\/?)button/gi, '<$1span')
+      .replace(/\sdata-msg(?:="[^"]*")?/gi, '')
+      .replace(/\srole="[^"]*"/gi, '')
+      .replace(/\stabindex="[^"]*"/gi, '')
+      .replace(/\saria-[a-z-]+(?:="[^"]*")?/gi, '');
+  }
+
+  function fmtPhone(n) {
+    if (!n) return 'No number';
+    var s = String(n).trim();
+    var d = s.replace(/[^\d+]/g, '');
+    if (/^\+91\d{10}$/.test(d)) return '+91 ' + d.slice(3, 8) + ' ' + d.slice(8);
+    if (/^\+\d{7,}$/.test(d)) {
+      var m = d.match(/^(\+\d{1,3})(\d+)$/);
+      var out = m[1];
+      var rest = m[2];
+      var g = rest.length % 5 || 5;
+      out += ' ' + rest.slice(0, g);
+      rest = rest.slice(g);
+      while (rest.length) { out += ' ' + rest.slice(0, 5); rest = rest.slice(5); }
+      return out;
+    }
+    return s;
+  }
   function projectRow(p) {
-    return '<div class="chat-row" data-open="' + p.id + '" role="button" tabindex="0">' +
-      '<span class="thumb thumb-live chat-thumb">' + renderThumbChat(p) + '</span>' +
-      '<div class="chat-row-txt"><strong>' + esc(p.title) + '</strong><span>' + esc(SKINS[p.skin] ? SKINS[p.skin].name : p.skin) + ' · ' + esc(relTime(p.updatedAt)) + '</span></div>' +
-      '<button class="rc-more" type="button" data-menu="' + p.id + '" aria-label="Options for ' + esc(p.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button>' +
+    return '<div class="chat-item">' +
+      '<button type="button" class="chat-row" data-open="' + esc(p.id) + '">' +
+      '<span class="thumb thumb-live chat-thumb" aria-hidden="true" inert>' + stripPreviewA11y(renderThumbChat(p)) + '</span>' +
+      '<span class="chat-row-txt"><strong title="' + esc(p.title) + '">' + esc(p.title) + '</strong><span>' + esc(SKINS[p.skin] ? SKINS[p.skin].name : p.skin) + ' · ' + esc(relTime(p.updatedAt)) + '</span></span>' +
+      '</button>' +
+      '<button class="rc-more" type="button" data-menu="' + esc(p.id) + '" aria-label="Options for ' + esc(p.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button>' +
       '</div>';
   }
 
@@ -1246,24 +1274,23 @@
       var clearedAt = parseInt(E().getVal('_recentClearedAt') || '0', 10) || 0;
       var list = projects.filter(function (p) { return p.updatedAt > clearedAt; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, 4);
       if (!list.length) {
-        grid.innerHTML = '<div class="recent-empty"><strong>Nothing here yet.</strong>Your conversations will appear here once you create them.<button class="empty-cta" id="emptyCreate">Create a chat</button></div>';
+        grid.innerHTML = '<div class="recent-empty"><strong>No chats yet.</strong><button class="empty-cta" id="emptyCreate">Start a chat</button></div>';
         var eb = $('emptyCreate');
         if (eb) eb.addEventListener('click', function () { UI.openPicker('new', 'home'); });
         return;
       }
       grid.innerHTML = list.map(function (p) {
-        return '<div class="recent-card" role="button" tabindex="0" data-recent="' + p.id + '">' +
-          '<span class="thumb thumb-live">' + renderThumbChat(p) + '</span>' +
-          '<div class="rc-row"><span class="rc-text"><strong>' + esc(p.title) + '</strong><span>' + esc(SKINS[p.skin] ? SKINS[p.skin].name : p.skin) + ' · ' + esc(relTime(p.updatedAt)) + '</span></span>' +
-          '<button class="rc-more" type="button" data-more="' + p.id + '" aria-label="Options for ' + esc(p.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button></div></div>';
+        return '<div class="recent-item">' +
+          '<button type="button" class="recent-card" data-recent="' + esc(p.id) + '">' +
+          '<span class="thumb thumb-live" aria-hidden="true" inert>' + stripPreviewA11y(renderThumbChat(p)) + '</span>' +
+          '<span class="rc-text"><strong title="' + esc(p.title) + '">' + esc(p.title) + '</strong><span>' + esc(SKINS[p.skin] ? SKINS[p.skin].name : p.skin) + ' · ' + esc(relTime(p.updatedAt)) + '</span></span>' +
+          '</button>' +
+          '<button class="rc-more" type="button" data-more="' + esc(p.id) + '" aria-label="Options for ' + esc(p.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button>' +
+          '</div>';
       }).join('');
       Array.prototype.forEach.call(grid.querySelectorAll('.recent-card'), function (card) {
-        card.addEventListener('click', function (e) {
-          if (e.target.closest('[data-more]')) return;
+        card.addEventListener('click', function () {
           UI.openEditor(card.dataset.recent, 'home');
-        });
-        card.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); UI.openEditor(card.dataset.recent, 'home'); }
         });
       });
       Array.prototype.forEach.call(grid.querySelectorAll('[data-more]'), function (btn) {
@@ -1365,19 +1392,22 @@
         return (p.title + ' ' + SKINS[p.skin].name + ' ' + ((p.contact && p.contact.name) || '')).toLowerCase().indexOf(q) !== -1;
       });
       if (!list.length) {
-        wrap.innerHTML = '<div class="chats-empty">' + (q ? 'No chat matches "' + esc(q) + '".' : 'No chats here yet.') + '<button class="empty-cta" id="chatsEmptyCreate">Create a chat</button></div>';
-        var b = $('chatsEmptyCreate');
-        if (b) b.addEventListener('click', function () { UI.openPicker('new', 'chats'); });
+        wrap.innerHTML = '<div class="chats-empty">' +
+          (q
+            ? 'No chats match "' + esc(q) + '". <button type="button" class="empty-clear" id="chatsEmptyClear">Clear search</button>'
+            : 'No chats yet.') +
+          '</div>';
+        var clear = $('chatsEmptyClear');
+        if (clear) clear.addEventListener('click', function () {
+          $('chatsSearch').value = '';
+          UI.renderChats();
+        });
         return;
       }
       wrap.innerHTML = list.map(function (p) { return projectRow(p); }).join('');
       Array.prototype.forEach.call(wrap.querySelectorAll('.chat-row'), function (row) {
-        row.addEventListener('click', function (e) {
-          if (e.target.closest('[data-menu]')) return;
+        row.addEventListener('click', function () {
           UI.openEditor(row.dataset.open, 'chats');
-        });
-        row.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); UI.openEditor(row.dataset.open, 'chats'); }
         });
       });
       Array.prototype.forEach.call(wrap.querySelectorAll('[data-menu]'), function (btn) {
@@ -1395,29 +1425,27 @@
     },
     renderPicker: function () {
       var self = this;
-      $('pickerLabel').textContent = this.pickerMode === 'switch' ? 'Change look' : 'New chat';
-      $('pickerTitle').textContent = this.pickerMode === 'switch' ? 'Switch the look.' : 'Pick a look.';
-      $('pickerSub').textContent = this.pickerMode === 'switch' ? 'The same messages, in another chat style.' : 'Start from one of 15 chat styles. You can change it later.';
+      $('pickerLabel').textContent = this.pickerMode === 'switch' ? 'Change style' : 'New chat';
+      $('pickerTitle').textContent = 'Chat style';
+      $('pickerSub').textContent = this.pickerMode === 'switch' ? 'The same messages, in another chat style.' : 'Pick the app this chat should look like. You can change it later.';
       var cur = this.currentId ? getProject(this.currentId) : null;
       function card(id) {
         var s = SKINS[id];
-        var on = cur && cur.skin === id;
-        return '<button class="skin-card ' + (on ? 'is-on' : '') + '" data-skin="' + id + '">' + skinGlyph(id) + '<span class="skin-card-txt"><strong>' + esc(s.name) + '</strong><span>' + (s.group === 'ai' ? 'AI chat' : 'Chat app') + '</span></span>' + (on ? '<span class="skin-on">Current</span>' : '') + '</button>';
+        var on = !!(cur && cur.skin === id);
+        var isDefault = self.pickerMode === 'new' && id === preferredNewSkin();
+        var badge = on ? 'Current' : (isDefault ? 'Default' : '');
+        return '<button type="button" class="skin-card ' + (on ? 'is-on' : '') + '" data-skin="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          skinGlyph(id) +
+          '<span class="skin-card-txt"><strong>' + esc(s.name) + '</strong></span>' +
+          (badge ? '<span class="skin-on">' + badge + '</span>' : '') +
+          '</button>';
       }
       var apps = SKIN_ORDER.filter(function (k) { return SKINS[k].group === 'apps'; });
       var ais = SKIN_ORDER.filter(function (k) { return SKINS[k].group === 'ai'; });
       var pref = preferredNewSkin();
-      $('pickerGrid').innerHTML = (this.pickerMode === 'new' ? '<button class="primary-btn picker-quick" type="button" id="pickerQuickStart">Start with ' + esc(SKINS[pref].name) + '</button>' : '') +
-        '<p class="picker-group">Chat apps · 10</p><div class="skin-grid">' + apps.map(card).join('') + '</div>' +
-        '<p class="picker-group">AI chats · 5</p><div class="skin-grid">' + ais.map(card).join('') + '</div>';
-      var qs = $('pickerQuickStart');
-      if (qs) qs.addEventListener('click', function () {
-        if (E().buzz) E().buzz(8);
-        if (E().setVal) E().setVal('_lastSkin', pref);
-        var p0 = normalizeProject(applyChatDefaults(defaultChat(pref)));
-        projects.unshift(p0); saveProjects(true);
-        self.openEditor(p0.id, 'picker');
-      });
+      $('pickerGrid').innerHTML =
+        '<p class="picker-group">Chat apps</p><div class="skin-grid">' + apps.map(card).join('') + '</div>' +
+        '<p class="picker-group">AI chats</p><div class="skin-grid">' + ais.map(card).join('') + '</div>';
       Array.prototype.forEach.call($('pickerGrid').querySelectorAll('.skin-card'), function (b) {
         b.addEventListener('click', function () {
           if (E().buzz) E().buzz(8);
@@ -1425,7 +1453,7 @@
           if (self.pickerMode === 'switch' && cur) {
             pushUndo(cur);
             cur.skin = skin; cur.platform = defaultPlatform(skin); touch(cur); saveProjects(true); if (E().setVal) E().setVal('_lastSkin', skin);
-            E().toast('Look changed to ' + SKINS[skin].name);
+            E().toast('Chat style changed to ' + SKINS[skin].name);
             self.openEditor(cur.id);
             return;
           }
@@ -2170,24 +2198,30 @@
       wrap.innerHTML = presets.map(function (pr) {
         return '<div class="preset-card">' +
           '<div class="preset-main"><span class="preset-av">' + (pr.photo ? '<img src="' + esc(asset(pr.photo)) + '" alt="">' : esc((pr.name || '?').charAt(0).toUpperCase())) + '</span>' +
-          '<div class="preset-txt"><strong>' + esc(pr.name) + '</strong><span>' + esc(pr.number || 'No number') + ' · ' + pr.sec + ' sec</span></div>' +
+          '<div class="preset-txt"><strong>' + esc(pr.name) + '</strong><span>' + esc(fmtPhone(pr.number)) + ' · ' + pr.sec + ' sec</span></div>' +
           '<button class="preset-more" data-pmenu="' + pr.id + '" aria-label="Preset options"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button></div>' +
-          '<div class="preset-actions"><button class="preset-start" data-pstart="' + pr.id + '">' + IC.phone + '<span>Start call in ' + pr.sec + ' sec</span></button>' +
-          '<button class="msoft preset-edit" data-pedit="' + pr.id + '">Edit</button></div>' +
+          '<div class="preset-actions"><button type="button" class="preset-start" data-pstart="' + pr.id + '">' + IC.phone + '<span>Start call in ' + pr.sec + ' sec</span></button></div>' +
           '</div>';
       }).join('');
       Array.prototype.forEach.call(wrap.querySelectorAll('[data-pstart]'), function (b) {
         b.addEventListener('click', function () {
+          if (b.dataset.busy) return;
           var pr = presets.filter(function (x) { return x.id === b.dataset.pstart; })[0];
           if (!pr) return;
           if (E().buzz) E().buzz(10);
-          E().startCall(pr.name, pr.number, pr.sec, pr.photo || '', 'preset');
-        });
-      });
-      Array.prototype.forEach.call(wrap.querySelectorAll('[data-pedit]'), function (b) {
-        b.addEventListener('click', function () {
-          var pr = presets.filter(function (x) { return x.id === b.dataset.pedit; })[0];
-          if (pr) UI.openPresetForm(pr.id, { name: pr.name, number: pr.number, sec: pr.sec, photo: pr.photo || '' });
+          var lbl = b.querySelector('span');
+          var orig = lbl ? lbl.textContent : '';
+          b.dataset.busy = '1';
+          b.disabled = true;
+          if (lbl) lbl.textContent = 'Starting...';
+          setTimeout(function () {
+            E().startCall(pr.name, pr.number, pr.sec, pr.photo || '', 'preset');
+            setTimeout(function () {
+              if (lbl) lbl.textContent = orig;
+              b.disabled = false;
+              delete b.dataset.busy;
+            }, 260);
+          }, 200);
         });
       });
       Array.prototype.forEach.call(wrap.querySelectorAll('[data-pmenu]'), function (b) {
