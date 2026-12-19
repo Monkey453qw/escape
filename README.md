@@ -6,7 +6,7 @@ the phone's real dialer. Everything stays on the phone. No account, no cloud,
 no analytics, no internet permission.
 
 - App name: **Escape**
-- Version: **1.0** (`versionCode` 2)
+- Version: **1.0.1** (`versionCode` 3)
 - Package id: `io.github.monkey453qw.escape`
 - Licence: GNU GPL v3.0 (see [LICENSE](LICENSE))
 - Phone engine credit: adapted from [DDOneApps/Phony](https://github.com/DDOneApps/Phony), see [NOTICE.md](NOTICE.md)
@@ -50,10 +50,10 @@ no analytics, no internet permission.
 
 ## Download and install
 
-Get the APK from [GitHub Releases](../../releases/tag/v1.0):
+Get the APK from [GitHub Releases](../../releases/tag/v1.0.1):
 
 ```
-Escape-v1.0-arm64-v8a.apk
+Escape-v1.0.1-arm64-v8a.apk
 ```
 
 It is debug-signed for sideloading. It supports arm64-v8a phones on Android 10
@@ -95,7 +95,7 @@ All official builds run on GitHub Actions. Workflow:
   `assets/icon-latest.webp`.
 - Runs `testDebugUnitTest`, `lintDebug` (non-blocking) and `assembleDebug`.
 - Uploads the APK as a workflow artifact.
-- Publishes `dist/Escape-v1.0-arm64-v8a.apk` to the GitHub Release `v1.0`
+- Publishes `dist/Escape-v1.0.1-arm64-v8a.apk` to the GitHub Release `v1.0`
   from `main` or a `v*` tag.
 
 ### Build on a computer (optional)

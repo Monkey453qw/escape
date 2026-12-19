@@ -1,12 +1,16 @@
-# Escape v1.0
+# Escape v1.0.1
 
 Escape is a complete offline Android app for fake chat screens and fake
 incoming phone calls. Everything stays on the phone. No account, no cloud, no
 analytics and no internet permission.
 
+## Fixed in v1.0.1
+
+- Incoming calls now start even when Android hides the Escape calls account status from apps. Before, the app could ask you to enable the account again and again after you had already enabled it. If Android really blocks the call because the account is off, the enable sheet still appears.
+
 ## Install
 
-1. Download `Escape-v1.0-arm64-v8a.apk` from this release.
+1. Download `Escape-v1.0.1-arm64-v8a.apk` from this release.
 2. Open it on an arm64-v8a phone with Android 10 (API 29) or newer.
 3. Allow "Install unknown apps" for your browser or file manager when Android
    asks. The APK is debug-signed.

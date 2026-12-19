@@ -688,9 +688,9 @@
     if (name === 'callStatus') {
       var st = EN.raw('getCallEngineStatus');
       var msg = st.ok
-        ? 'Calling account: ' + (st.accountEnabled ? 'enabled' : (st.accountRegistered ? 'registered, not enabled' : 'not registered')) + '.<br>Call state: ' + esc(st.call.phase) + '.<br>Unanswered timeout: ' + st.ringTimeoutSeconds + ' seconds.<br>Delays: ' + st.allowedDelays.join(', ') + ' seconds.'
+        ? 'Calling account: ' + (st.accountStatus === 'enabled' ? 'enabled' : (st.accountStatus === 'disabled' ? 'not enabled' : 'status hidden by Android')) + '.<br>Call state: ' + esc(st.call.phase) + '.<br>Unanswered timeout: ' + st.ringTimeoutSeconds + ' seconds.<br>Delays: ' + st.allowedDelays.join(', ') + ' seconds.'
         : esc(st.message || 'Could not read call engine status.');
-      openSheet('Call engine', '<p class="sheet-note">' + msg + '</p>' + (st.ok && !st.accountEnabled ? '<button class="primary-btn" id="callStatusEnable">Enable Escape calls</button>' : '') + '<button class="sheet-close">Done</button>');
+      openSheet('Call engine', '<p class="sheet-note">' + msg + '</p>' + (st.ok && st.accountStatus === 'disabled' ? '<button class="primary-btn" id="callStatusEnable">Enable Escape calls</button>' : '') + '<button class="sheet-close">Done</button>');
       var eb = $('callStatusEnable');
       if (eb) eb.addEventListener('click', function () { EN.raw('openCallAccountSettings'); closeSheet(); });
       var cb = sheetBody.querySelector('.sheet-close'); if (cb) cb.addEventListener('click', closeSheet);
@@ -744,14 +744,14 @@
     } else if (name === 'engineHealth') {
       var dg = EN.raw('getDiagnostics');
       var st2 = EN.raw('getCallEngineStatus');
-      var health = 'Telecom account: ' + (st2.ok ? (st2.accountEnabled ? 'enabled' : 'not enabled') : 'unknown') + '.<br>Ringtone: ' + esc(getVal('ringtone')) + ' · Volume: ' + getVal('ringVolume') + '% · Auto-end: ' + (getVal('autoEnd') ? esc(getVal('autoEndAfter') || '60 sec') : 'off') + '.<br>Call state: ' + (st2.ok ? esc(st2.call.phase) : 'unknown') + '.<br>Diagnostics: ' + (dg.ok ? 'report ready' : 'not available') + '.';
-      openSheet('Call engine health', '<p class="sheet-note">' + health + '</p>' + (st2.ok && !st2.accountEnabled ? '<button class="primary-btn" id="healthEnable">Enable Escape calls</button>' : '') + '<button class="sheet-close">Done</button>');
+      var health = 'Telecom account: ' + (st2.ok ? (st2.accountStatus === 'enabled' ? 'enabled' : (st2.accountStatus === 'disabled' ? 'not enabled' : 'status hidden by Android')) : 'unknown') + '.<br>Ringtone: ' + esc(getVal('ringtone')) + ' · Volume: ' + getVal('ringVolume') + '% · Auto-end: ' + (getVal('autoEnd') ? esc(getVal('autoEndAfter') || '60 sec') : 'off') + '.<br>Call state: ' + (st2.ok ? esc(st2.call.phase) : 'unknown') + '.<br>Diagnostics: ' + (dg.ok ? 'report ready' : 'not available') + '.';
+      openSheet('Call engine health', '<p class="sheet-note">' + health + '</p>' + (st2.ok && st2.accountStatus === 'disabled' ? '<button class="primary-btn" id="healthEnable">Enable Escape calls</button>' : '') + '<button class="sheet-close">Done</button>');
       var he = $('healthEnable'); if (he) he.addEventListener('click', function () { EN.raw('openCallAccountSettings'); closeSheet(); });
       var hc = sheetBody.querySelector('.sheet-close'); if (hc) hc.addEventListener('click', closeSheet);
     } else if (name === 'permissions') {
       var p = EN.raw('getPermissionStatus');
       var ph = p.ok
-        ? 'Notifications: ' + (p.notifications ? 'allowed' : (p.notificationsRequired ? 'not allowed yet' : 'not needed on this Android version')) + '.<br>Calling account: ' + (p.callingAccount ? 'enabled' : 'not enabled') + '.<br>Biometric hardware: ' + (p.biometricHardware ? 'available' : 'not found') + '.<br>Device screen lock: ' + (p.deviceSecure ? 'set' : 'not set') + '.<br>Internet, contacts, call log, microphone and default dialer permissions: not requested.'
+        ? 'Notifications: ' + (p.notifications ? 'allowed' : (p.notificationsRequired ? 'not allowed yet' : 'not needed on this Android version')) + '.<br>Calling account: ' + (p.callingAccount === 'enabled' ? 'enabled' : (p.callingAccount === 'disabled' ? 'not enabled' : 'could not check')) + '.<br>Biometric hardware: ' + (p.biometricHardware ? 'available' : 'not found') + '.<br>Device screen lock: ' + (p.deviceSecure ? 'set' : 'not set') + '.<br>Internet, contacts, call log, microphone and default dialer permissions: not requested.'
         : esc(p.message || 'Could not read permission status.');
       openSheet('Permission status', '<p class="sheet-note">' + ph + '</p><button class="sheet-close">Done</button>');
       var pc = sheetBody.querySelector('.sheet-close'); if (pc) pc.addEventListener('click', closeSheet);
@@ -945,11 +945,16 @@
     var st = EN.raw('getCallEngineStatus');
     if (!st.ok) { $('callAccountStatus').textContent = st.message || 'Could not read call engine status.'; return; }
     accountStatus = st;
-    var enabled = !!st.accountEnabled;
+    var status = st.accountStatus || (st.accountEnabled ? 'enabled' : 'unknown');
+    var enabled = status === 'enabled';
     $('callAccountBox').hidden = enabled;
     $('callAccountStatus').textContent = enabled
       ? 'Escape calls account is on. Unanswered calls end after ' + st.ringTimeoutSeconds + ' seconds.'
-      : (st.accountRegistered ? 'Escape calls account is registered but not enabled yet. Turn it on in phone settings.' : 'Escape calls account is not registered yet.');
+      : (status === 'disabled'
+        ? 'Escape calls account is registered but not enabled yet. Turn it on in phone settings.'
+        : (st.accountRegistered
+          ? 'Escape calls account is registered. If a call does not start, enable Escape calls in phone settings.'
+          : 'Escape calls account is not registered yet.'));
     if (enabled && st.onboardingDone !== true) {
       EN.raw('markOnboardingDone');
       if (window.__escapeBoot) window.__escapeBoot.onboardingDone = true;
@@ -1056,8 +1061,12 @@
   window.EscapeEvents.on('callFailed', function (ev) {
     hideCountdown();
     callRequestId = null;
-    toast(ev.message || 'Call failed');
     refreshCallAccount();
+    if (ev.error === 'account_disabled') {
+      openEnableAccountSheet(ev.message);
+    } else {
+      toast(ev.message || 'Call failed');
+    }
   });
   window.EscapeEvents.on('accountDisabled', function () { refreshCallAccount(); });
   window.EscapeEvents.on('appUnlocked', function () { refreshCallAccount(); });

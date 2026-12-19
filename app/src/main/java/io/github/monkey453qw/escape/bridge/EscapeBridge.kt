@@ -400,11 +400,12 @@ class EscapeBridge(
         return try {
             callManager.registerOrUpdateAccount()
             val registered = callManager.isAccountRegistered()
-            val enabled = callManager.isAccountEnabled()
+            val enabledState = callManager.accountEnabledState()
             ok()
                 .put("accountLabel", EscapeCallManager.ACCOUNT_LABEL)
                 .put("accountRegistered", registered)
-                .put("accountEnabled", enabled)
+                .put("accountEnabled", enabledState == "enabled")
+                .put("accountStatus", enabledState)
                 .put("ringTimeoutSeconds", BridgeValidation.RING_TIMEOUT_SECONDS)
                 .put("allowedDelays", JSONArray(BridgeValidation.ALLOWED_DELAYS.toList()))
                 .put("onboardingDone", preferences.onboardingDone())
@@ -462,14 +463,6 @@ class EscapeBridge(
             }
             if (!sourceAllowed) {
                 throw BridgeException("trigger_disabled", "This trigger source is off in Settings.")
-            }
-            if (!callManager.isAccountEnabled()) {
-                EscapeCallStateStore.emit(
-                    "accountDisabled", requestId = req.requestId,
-                    error = "account_disabled",
-                    message = "Enable the Escape calls account in phone settings first."
-                )
-                throw BridgeException("account_disabled", "Enable the Escape calls account in phone settings first.")
             }
             if (runCatching { PhoneNumberUtils.isEmergencyNumber(req.callerNumber) }.getOrDefault(false)) {
                 throw BridgeException("emergency_number", "Emergency numbers cannot be used for a simulated call.")
@@ -633,7 +626,7 @@ class EscapeBridge(
                 .put("notificationsRequired", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                 .put("biometricHardware", biometricHw)
                 .put("deviceSecure", keyguard?.isDeviceSecure == true)
-                .put("callingAccount", callManager.isAccountEnabled())
+                .put("callingAccount", callManager.accountEnabledState())
                 .put("accountLabel", EscapeCallManager.ACCOUNT_LABEL)
                 .put("internet", false)
                 .put("contacts", false)
@@ -710,7 +703,7 @@ class EscapeBridge(
             .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
             .put("bridgeVersion", BridgeValidation.BRIDGE_VERSION)
             .put("accountRegistered", callManager.isAccountRegistered())
-            .put("accountEnabled", callManager.isAccountEnabled())
+            .put("accountEnabled", callManager.accountEnabledState())
             .put("callPhase", EscapeCallStateStore.phase)
             .put("scheduledRequestId", EscapeCallStateStore.scheduledRequestId ?: JSONObject.NULL)
             .put("ringTimeoutSeconds", BridgeValidation.RING_TIMEOUT_SECONDS)

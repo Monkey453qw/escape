@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.telecom.PhoneAccount
@@ -43,6 +44,7 @@ class EscapeCallManager(private val context: Context) {
                 .setShortDescription(SHORT_DESCRIPTION)
                 .build()
             telecom.registerPhoneAccount(account)
+            prefs().edit().putBoolean(KEY_REGISTERED, true).apply()
             true
         }.getOrElse {
             Log.w(TAG, "Phone account registration failed", it)
@@ -50,14 +52,50 @@ class EscapeCallManager(private val context: Context) {
         }
     }
 
-    fun isAccountRegistered(): Boolean {
-        return runCatching { telecomManager?.getPhoneAccount(accountHandle()) != null }
-            .getOrDefault(false)
+    private fun prefs() = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    /**
+     * getPhoneAccount() is protected by READ_PHONE_NUMBERS on targetSdk 31+,
+     * so it returns null (or throws) when Escape has no phone permission.
+     * Null here means "could not read", never "disabled".
+     */
+    private fun readAccount(): PhoneAccount? {
+        return try {
+            telecomManager?.getPhoneAccount(accountHandle())
+        } catch (e: SecurityException) {
+            null
+        } catch (t: Throwable) {
+            null
+        }
     }
 
-    fun isAccountEnabled(): Boolean {
-        return runCatching { telecomManager?.getPhoneAccount(accountHandle())?.isEnabled == true }
-            .getOrDefault(false)
+    fun isAccountRegistered(): Boolean {
+        if (readAccount() != null) return true
+        val telecom = telecomManager ?: return false
+        if (Build.VERSION.SDK_INT >= 35) {
+            val listed = runCatching {
+                telecom.registeredPhoneAccounts.any { it.accountHandle == accountHandle() }
+            }.getOrNull()
+            if (listed != null) return listed
+        }
+        return prefs().getBoolean(KEY_REGISTERED, false)
+    }
+
+    /** Returns "enabled", "disabled" or "unknown" when Android hides the state. */
+    fun accountEnabledState(): String {
+        val account = readAccount() ?: return "unknown"
+        return if (account.isEnabled) "enabled" else "disabled"
+    }
+
+    private fun classifySecurityException(error: SecurityException): Pair<String, String> {
+        val message = error.message.orEmpty()
+        return when {
+            message.contains("not enabled for this user", ignoreCase = true) ->
+                "account_disabled" to "Enable the Escape calls account in phone settings first."
+            message.contains("not registered for this user", ignoreCase = true) ->
+                "account_not_registered" to "Escape calls account is not registered yet. Try again."
+            else -> "telecom_security_error" to (error.message ?: "Android blocked the call request.")
+        }
     }
 
     /**
@@ -109,14 +147,16 @@ class EscapeCallManager(private val context: Context) {
             )
             return false
         }
-        registerOrUpdateAccount()
-        if (!isAccountEnabled()) {
+        if (!registerOrUpdateAccount()) {
             EscapeCallStateStore.callFailed(
                 requestId, callerName, callerNumber,
-                "account_disabled", "Enable the Escape calls account in phone settings."
+                "account_registration_failed", "Could not register the Escape calls account."
             )
             return false
         }
+        // Do not pre-check the account state here. getPhoneAccount() is
+        // protected by READ_PHONE_NUMBERS on targetSdk 31+, so it cannot be
+        // used without phone permission. Let addNewIncomingCall() decide.
         return try {
             val incomingExtras = Bundle().apply {
                 putString(EXTRA_CALLER_NAME, callerName)
@@ -139,15 +179,28 @@ class EscapeCallManager(private val context: Context) {
                 )
                 putBundle(TelecomManager.EXTRA_INCOMING_CALL_EXTRAS, incomingExtras)
             }
-            telecom.addNewIncomingCall(accountHandle(), extras)
+            try {
+                telecom.addNewIncomingCall(accountHandle(), extras)
+            } catch (first: SecurityException) {
+                val (code, _) = classifySecurityException(first)
+                if (code != "account_not_registered") throw first
+                // Registration may have been cleared; register again and retry once.
+                registerOrUpdateAccount()
+                telecom.addNewIncomingCall(accountHandle(), extras)
+            }
             EscapeCallStateStore.emit("incomingCallRequested", requestId = requestId)
             true
+        } catch (s: SecurityException) {
+            Log.w(TAG, "addNewIncomingCall rejected", s)
+            val (code, message) = classifySecurityException(s)
+            EscapeCallStateStore.callFailed(requestId, callerName, callerNumber, code, message)
+            false
         } catch (t: Throwable) {
             Log.w(TAG, "addNewIncomingCall failed", t)
-            EscapeCallStateStore.callFailed(
-                requestId, callerName, callerNumber,
-                "incoming_call_failed", t.message ?: "Android rejected the incoming call request."
-            )
+            val text = t.message ?: "Android rejected the incoming call request."
+            val code = if (text.contains("not enabled for this user", ignoreCase = true)) "account_disabled" else "incoming_call_failed"
+            val message = if (code == "account_disabled") "Enable the Escape calls account in phone settings first." else text
+            EscapeCallStateStore.callFailed(requestId, callerName, callerNumber, code, message)
             false
         }
     }
@@ -171,5 +224,7 @@ class EscapeCallManager(private val context: Context) {
         const val EXTRA_AUTO_END_SECONDS = "io.github.monkey453qw.escape.extra.AUTO_END_SECONDS"
 
         private const val TAG = "EscapeCallManager"
+        private const val PREFS_NAME = "escape_call_state"
+        private const val KEY_REGISTERED = "account_registered"
     }
 }
