@@ -1215,12 +1215,15 @@
       $('exportSaveBtn').addEventListener('click', function () { self.doExport(false); });
       $('exportShareBtn').addEventListener('click', function () { self.doExport(true); });
       $('newPresetBtn').addEventListener('click', function () { self.openPresetForm(null, { name: '', number: '', sec: 10 }); });
-      window.addEventListener('resize', function () {
+      function onViewportChange() {
+        try { window.scrollTo(0, 0); } catch (e) {}
         if ($('screen-editor').classList.contains('active')) self.scaleEditor();
         if ($('screen-export').classList.contains('active')) self.scaleExport();
         scaleThumbs($('screen-home'));
         scaleThumbs($('screen-chats'));
-      });
+      }
+      window.addEventListener('resize', onViewportChange);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange);
       self.renderRecent();
       self.updateUndoButtons();
       if ((!E().getVal || E().getVal('restoreSession') !== false) && window.__escapeBoot && window.__escapeBoot.lastProjectId) {
