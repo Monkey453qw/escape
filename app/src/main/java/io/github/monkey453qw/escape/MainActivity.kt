@@ -19,6 +19,7 @@ import android.os.Looper
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.provider.MediaStore
+import android.provider.Settings
 import android.telecom.TelecomManager
 import android.view.Gravity
 import android.view.WindowInsets
@@ -54,6 +55,9 @@ import io.github.monkey453qw.escape.storage.EscapePreferences
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -79,6 +83,9 @@ class MainActivity : Activity(), EscapeHost {
     private val mediaManager: EscapeMediaManager by lazy { EscapeMediaManager(this) }
     private val exportManager: EscapeExportManager by lazy { EscapeExportManager(this) }
     private val backupManager: EscapeBackupManager by lazy { EscapeBackupManager(this) }
+    private var pendingUpdateInstall: File? = null
+    private var updateCheckThread: Thread? = null
+    private var updateDownloadThread: Thread? = null
 
     private val backInvokedCallback = OnBackInvokedCallback {
         handleBackPressed()
@@ -298,6 +305,7 @@ class MainActivity : Activity(), EscapeHost {
             showLockOverlay(false)
             clearSecureFlagIfAllowed()
         }
+        maybeInstallPendingUpdate()
         webView.post {
             webView.evaluateJavascript(
                 "window.EscapeUI && window.EscapeUI.onEngineStatusChanged && window.EscapeUI.onEngineStatusChanged();",
@@ -579,6 +587,199 @@ class MainActivity : Activity(), EscapeHost {
             if (it.delete()) freed += len
         }
         return freed
+    }
+
+    override fun checkForUpdate() {
+        updateCheckThread?.interrupt()
+        updateCheckThread = Thread {
+            var conn: HttpURLConnection? = null
+            try {
+                val c = (URL("https://api.github.com/repos/Monkey453qw/escape/releases/latest").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "Escape/${appVersionName()}")
+                }
+                conn = c
+                val code = c.responseCode
+                if (code !in 200..299) throw IOException("Update server returned $code.")
+                val body = c.inputStream.bufferedReader().use { it.readText() }
+                val json = JSONObject(body)
+                val tag = json.optString("tag_name", "").trim()
+                val latest = tag.removePrefix("v").removePrefix("V")
+                val releaseName = json.optString("name", "Escape $latest")
+                val notes = json.optString("body", "")
+                val releaseUrl = json.optString("html_url", "https://github.com/Monkey453qw/escape/releases/latest")
+                var assetUrl = ""
+                var assetName = ""
+                var assetSize = 0L
+                val assets = json.optJSONArray("assets")
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val a = assets.optJSONObject(i) ?: continue
+                        val n = a.optString("name", "")
+                        if (!n.endsWith(".apk", true) || n.contains("debug", true)) continue
+                        assetName = n
+                        assetUrl = a.optString("browser_download_url", "")
+                        assetSize = a.optLong("size", 0L)
+                        if (n.contains("arm64-v8a", true)) break
+                    }
+                }
+                if (latest.isBlank() || assetUrl.isBlank()) throw IOException("No installable update was found.")
+                val current = appVersionName()
+                dispatchEventToPage(
+                    JSONObject().put("type", "updateCheckResult").put("ok", true)
+                        .put("currentVersion", current)
+                        .put("currentBuild", appVersionCode())
+                        .put("latestVersion", latest)
+                        .put("releaseName", releaseName)
+                        .put("notes", notes.take(1200))
+                        .put("releaseUrl", releaseUrl)
+                        .put("assetUrl", assetUrl)
+                        .put("assetName", assetName)
+                        .put("assetSize", assetSize)
+                        .put("hasUpdate", compareVersions(latest, current) > 0)
+                        .toString()
+                )
+            } catch (t: Throwable) {
+                dispatchEventToPage(
+                    JSONObject().put("type", "updateCheckResult").put("ok", false)
+                        .put("message", t.message ?: "Could not check for updates.").toString()
+                )
+            } finally {
+                conn?.disconnect()
+            }
+        }.apply { start() }
+    }
+
+    override fun downloadAndInstallUpdate(url: String, version: String, fileName: String) {
+        updateDownloadThread?.interrupt()
+        updateDownloadThread = Thread {
+            var conn: HttpURLConnection? = null
+            try {
+                val dir = File(cacheDir, "updates").apply { mkdirs() }
+                val tmp = File(dir, "escape-update.apk.part")
+                val outFile = File(dir, "escape-update.apk")
+                val c = (URL(url).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = true
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    setRequestProperty("User-Agent", "Escape/${appVersionName()}")
+                }
+                conn = c
+                val code = c.responseCode
+                if (code !in 200..299) throw IOException("Update server returned $code.")
+                val total = c.contentLengthLong.takeIf { it > 0 } ?: 0L
+                if (total > 120L * 1024L * 1024L) throw IOException("Update file is too large.")
+                var downloaded = 0L
+                var lastEmit = 0L
+                c.inputStream.use { input ->
+                    tmp.outputStream().use { output ->
+                        val buf = ByteArray(16 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            output.write(buf, 0, n)
+                            downloaded += n
+                            if (downloaded - lastEmit > 262144L || downloaded == total) {
+                                lastEmit = downloaded
+                                val pct = if (total > 0) (downloaded * 100L / total).toInt() else -1
+                                dispatchEventToPage(
+                                    JSONObject().put("type", "updateDownloadProgress").put("ok", true)
+                                        .put("downloaded", downloaded).put("total", total).put("percent", pct).toString()
+                                )
+                            }
+                        }
+                    }
+                }
+                if (tmp.length() < 1024L) throw IOException("Update download was empty.")
+                if (outFile.exists()) outFile.delete()
+                if (!tmp.renameTo(outFile)) {
+                    tmp.copyTo(outFile, overwrite = true)
+                    tmp.delete()
+                }
+                runOnUiThread {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                        pendingUpdateInstall = outFile
+                        dispatchEventToPage(
+                            JSONObject().put("type", "updateInstallNeedsPermission").put("ok", false)
+                                .put("message", "Allow Escape to install updates, then return to finish.").toString()
+                        )
+                        try {
+                            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                        } catch (t: Throwable) {
+                            pendingUpdateInstall = null
+                            dispatchEventToPage(
+                                JSONObject().put("type", "updateInstallFailed").put("ok", false)
+                                    .put("message", t.message ?: "Could not open install settings.").toString()
+                            )
+                        }
+                    } else {
+                        pendingUpdateInstall = null
+                        installUpdateApk(outFile)
+                    }
+                }
+            } catch (t: Throwable) {
+                dispatchEventToPage(
+                    JSONObject().put("type", "updateInstallFailed").put("ok", false)
+                        .put("message", t.message ?: "Could not download the update.").toString()
+                )
+            } finally {
+                conn?.disconnect()
+            }
+        }.apply { start() }
+    }
+
+    private fun maybeInstallPendingUpdate() {
+        val file = pendingUpdateInstall ?: return
+        if (appLocked || !file.isFile) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) return
+        pendingUpdateInstall = null
+        installUpdateApk(file)
+    }
+
+    private fun installUpdateApk(file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            dispatchEventToPage(JSONObject().put("type", "updateInstallStarted").put("ok", true).toString())
+            startActivity(intent)
+        } catch (t: Throwable) {
+            dispatchEventToPage(
+                JSONObject().put("type", "updateInstallFailed").put("ok", false)
+                    .put("message", t.message ?: "Could not open the installer.").toString()
+            )
+        }
+    }
+
+    private fun appVersionName(): String {
+        return runCatching {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "2.0"
+        }.getOrDefault("2.0")
+    }
+
+    private fun appVersionCode(): Long {
+        return runCatching {
+            @Suppress("DEPRECATION")
+            val info = packageManager.getPackageInfo(packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+        }.getOrDefault(0L)
+    }
+
+    private fun compareVersions(a: String, b: String): Int {
+        val pa = a.split(".", "-").map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
+        val pb = b.split(".", "-").map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
+        val n = maxOf(pa.size, pb.size, 1)
+        for (i in 0 until n) {
+            val x = pa.getOrElse(i) { 0 }
+            val y = pb.getOrElse(i) { 0 }
+            if (x != y) return x.compareTo(y)
+        }
+        return 0
     }
 
     override fun syncQuickTriggers(enabled: Boolean) {
@@ -928,6 +1129,7 @@ class MainActivity : Activity(), EscapeHost {
         clearSecureFlagIfAllowed()
         EscapeLog.add("Lock", "unlocked")
         dispatchEventToPage(JSONObject().put("type", "appUnlocked").toString())
+        maybeInstallPendingUpdate()
     }
 
     companion object {

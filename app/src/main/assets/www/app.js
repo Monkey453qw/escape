@@ -22,7 +22,6 @@
     ]},
     { title: 'Editor behavior', items: [
       { key: 'autosave', title: 'Autosave', desc: 'Save changes while you edit.', type: 'toggle', def: true },
-      { key: 'restoreSession', title: 'Restore last editing session', desc: 'Reopen an unfinished editor.', type: 'toggle', def: true },
       { key: 'confirmMsgDelete', title: 'Confirm message delete', desc: 'Ask before removing a message.', type: 'toggle', def: true },
       { key: 'confirmProjectDelete', title: 'Confirm project delete', desc: 'Ask before removing a saved chat.', type: 'toggle', def: true },
       { key: 'enterKey', title: 'Enter key', desc: 'What Enter does in the message box.', type: 'chips', options: ['New line', 'Send message'], def: 'New line' },
@@ -116,7 +115,13 @@
       { key: 'clearLogs', title: 'Clear diagnostic logs', desc: 'Remove local diagnostic data.', type: 'action', label: 'Clear', action: 'clearLogs' }
     ]},
     { title: 'About Escape', items: [
-      { key: 'version', title: 'Version', desc: 'Current app version.', type: 'info', value: '1.0' },
+      { key: 'version', title: 'Version', desc: 'Current app version.', type: 'info', value: '2.0' },
+      { key: 'build', title: 'Build', desc: 'Installed build number.', type: 'info', value: '20' },
+      { key: 'targetSdk', title: 'Target SDK', desc: 'Android API level of this build.', type: 'info', value: '36' },
+      { key: 'architecture', title: 'Architecture', desc: 'CPU architecture of this APK.', type: 'info', value: 'arm64-v8a' },
+      { key: 'developer', title: 'Developer', desc: 'Who made Escape.', type: 'info', value: 'Vishesh Jha' },
+      { key: 'checkUpdate', title: 'Check for updates', desc: 'Find and install the latest release.', type: 'action', label: 'Check', action: 'checkUpdate' },
+      { key: 'replayTour', title: 'Replay quick tour', desc: 'Watch the feature tour again.', type: 'action', label: 'Play', action: 'replayTour' },
       { key: 'whatsNew', title: "What's new", desc: 'Changes in this version.', type: 'action', label: 'View', action: 'whatsNew' },
       { key: 'licences', title: 'Open-source licences', desc: 'GPLv3 and Phony credit.', type: 'action', label: 'View', action: 'licences' },
       { key: 'privacyInfo2', title: 'Privacy policy', desc: 'Short local-first privacy note.', type: 'action', label: 'Read', action: 'privacyInfo' }
@@ -692,12 +697,22 @@
     if (it.type === 'action') {
       return '<button class="action-btn" data-action="' + it.action + '">' + esc(it.label) + '</button>';
     }
-    var infoVal = it.value;
-    if (it.key === 'version') {
+    if (it.type === 'info') {
+      var infoVal = it.value;
       var vst = EN.raw('getBridgeInfo');
-      if (vst && vst.ok && vst.appVersion) infoVal = vst.appVersion;
+      if (vst && vst.ok) {
+        var values = {
+          version: vst.appVersion,
+          build: vst.appVersionCode != null ? String(vst.appVersionCode) : '',
+          targetSdk: vst.targetSdk != null ? String(vst.targetSdk) : '',
+          architecture: vst.architecture || '',
+          developer: vst.developer || ''
+        };
+        if (values[it.key]) infoVal = values[it.key];
+      }
+      return '<span class="info-val">' + esc(infoVal) + '</span>';
     }
-    return '<span class="info-val">' + esc(infoVal) + '</span>';
+    return '<span class="info-val">' + esc(it.value) + '</span>';
   }
 
   var segmentWrap = $('segmentWrap');
@@ -719,7 +734,7 @@
     'Set language, time and date formats.',
     'Manage local storage, backups and reset.',
     'Check engine health and collect reports.',
-    'Version, changes and open-source credit.'
+    'Version, device details, updates and credits.'
   ];
   var activeSection = -1;
   var SETTINGS_GROUPS = [
@@ -969,7 +984,7 @@
         reloadAllFromNative(); toast('All local data cleared');
       });
     } else if (name === 'privacyInfo') {
-      openSheet('Privacy', '<p class="sheet-note">Escape keeps everything on this phone. No account, no cloud sync, no analytics and no internet permission. Chats, images and call presets stay in private app storage until you export, share or back them up. Trigger history stays on this phone.</p><button class="sheet-close">Done</button>');
+      openSheet('Privacy', '<p class="sheet-note">Escape keeps everything on this phone. No account, no cloud sync and no analytics. Internet access is used only when you check for updates and download an update from GitHub Releases. Chats, images and call presets stay in private app storage until you export, share or back them up. Trigger history stays on this phone.</p><button class="sheet-close">Done</button>');
       var cb2 = sheetBody.querySelector('.sheet-close'); if (cb2) cb2.addEventListener('click', closeSheet);
     } else if (name === 'storageUsage') {
       var u = EN.raw('getStorageUsage');
@@ -1019,8 +1034,16 @@
     } else if (name === 'clearLogs') {
       var c = EN.raw('clearLogs');
       toast(c.ok ? 'Diagnostic logs cleared' : (c.message || 'Could not clear logs'));
+    } else if (name === 'checkUpdate') {
+      if (!EN.available()) { toast('Update check needs the Android app'); return; }
+      var up = EN.raw('checkForUpdate');
+      if (!up.ok) { toast(up.message || 'Could not check for updates', 'error'); return; }
+      toast('Checking for updates...');
+    } else if (name === 'replayTour') {
+      if (window.EscapeTour) window.EscapeTour.start();
+      else toast('Tour is not ready');
     } else if (name === 'whatsNew') {
-      openSheet("What's new", '<p class="sheet-note"><b>Escape 1.0</b><br>Full chat editor with 15 chat styles, images, replies, stickers, reactions, system messages, call records, group chats and undo/redo.<br>Local autosave, backups, gallery export with PNG, JPEG and WebP, and real incoming calls through Android Telecom.<br>Call presets, quick triggers, automation history and all 15 settings sections.</p><button class="sheet-close">Done</button>');
+      openSheet("What's new", '<p class="sheet-note"><b>Escape 2.0</b><br>Quick tour for new users, replayable from About.<br>New About section with build details and in-app updates.<br>Fresh Reddit, ChatGPT, Claude, Gemini, Grok and Perplexity icons.<br>New startup logo animation, and Escape now always opens on Home.<br><br><b>Escape 1.0</b><br>Full chat editor with 15 chat styles, images, replies, stickers, reactions, system messages, call records, group chats and undo/redo.<br>Local autosave, backups, gallery export with PNG, JPEG and WebP, and real incoming calls through Android Telecom.</p><button class="sheet-close">Done</button>');
       var wc = sheetBody.querySelector('.sheet-close'); if (wc) wc.addEventListener('click', closeSheet);
     } else if (name === 'licences') {
       openSheet('Open-source licences', '<p class="sheet-note">Escape is licensed under GPLv3. The fake call engine adapts DDOneApps/Phony, licensed under GPLv3. Copyright and licence notices stay with the source.<br><br>Typefaces: Manrope, Inter, Outfit and Source Serif 4, under the SIL Open Font License.</p><button class="sheet-close">Done</button>');
@@ -1499,6 +1522,42 @@
     if (ev.error !== 'cancelled') toast(ev.message || 'Backup import failed');
   });
 
+  window.EscapeEvents.on('updateCheckResult', function (ev) {
+    if (!ev || !ev.ok) { toast((ev && ev.message) || 'Could not check for updates', 'error'); return; }
+    if (!ev.hasUpdate) {
+      openSheet('Escape is up to date', '<p class="sheet-note">You have Escape ' + esc(ev.currentVersion) + '.<br>The latest release is ' + esc(ev.latestVersion) + '.</p><button class="sheet-close">Done</button>');
+      return;
+    }
+    var notes = ev.notes ? '<p class="sheet-note">' + esc(ev.notes).replace(/\n/g, '<br>') + '</p>' : '';
+    openSheet('Update available', '<p class="sheet-note"><b>Escape ' + esc(ev.latestVersion) + '</b> is ready to install.<br>Installed version: ' + esc(ev.currentVersion) + '.</p>' + notes + '<button class="primary-btn" id="updateNowBtn">Download and update</button><button class="sheet-close">Later</button>');
+    var ub = $('updateNowBtn');
+    if (ub) ub.addEventListener('click', function () {
+      ub.disabled = true;
+      ub.textContent = 'Downloading...';
+      var r = EN.req('downloadAndInstallUpdate', { url: ev.assetUrl, version: ev.latestVersion, fileName: ev.assetName });
+      if (!r.ok) { toast(r.message || 'Could not start update', 'error'); ub.disabled = false; ub.textContent = 'Download and update'; }
+    });
+  });
+  window.EscapeEvents.on('updateDownloadProgress', function (ev) {
+    var b = $('updateNowBtn');
+    if (!b || !ev || ev.percent == null || ev.percent < 0) return;
+    b.textContent = 'Downloading... ' + ev.percent + '%';
+  });
+  window.EscapeEvents.on('updateInstallStarted', function () {
+    if (!sheet.hidden && sheetTitle.textContent === 'Update available') closeSheet();
+    toast('Opening installer...');
+  });
+  window.EscapeEvents.on('updateInstallNeedsPermission', function (ev) {
+    var b = $('updateNowBtn');
+    if (b) { b.disabled = false; b.textContent = 'Finish install'; }
+    toast((ev && ev.message) || 'Allow Escape to install updates, then return to finish.');
+  });
+  window.EscapeEvents.on('updateInstallFailed', function (ev) {
+    var b = $('updateNowBtn');
+    if (b) { b.disabled = false; b.textContent = 'Download and update'; }
+    toast((ev && ev.message) || 'Update failed', 'error');
+  });
+
   /* ---------- Hooks for chat screens ---------- */
   window.__esc = {
     showScreen: showScreen,
@@ -1527,6 +1586,7 @@
     }
   };
   window.EscapeBack = function () {
+    if (window.EscapeTour && window.EscapeTour.isOpen && window.EscapeTour.isOpen()) { window.EscapeTour.skip(); return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
     if (!countdown.hidden) { cancelCountdown(); toast('Countdown cancelled'); return true; }
     if (screens.settings.classList.contains('active')) {

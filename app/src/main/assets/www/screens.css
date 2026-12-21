@@ -2076,6 +2076,13 @@
   stroke: none;
   overflow: visible;
 }
+.skin-glyph.brand-icon-v2 img {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  object-fit: cover;
+}
 
 /* Reactions are flow content, never positioned over message copy. */
 .skin-whatsapp .wa-row:has(> .wa-react) {
@@ -2717,3 +2724,35 @@
 .settings-head { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 7; background: var(--bg); padding: calc(10px + var(--safe-top)) 20px 8px 10px; margin: 0 -20px; }
 .settings-head .big-title { margin: 0; }
 .settings-head .icon-btn.back { margin-left: -10px; }
+
+/* ---------- Escape v2.0: startup splash, byline and About ---------- */
+.brand-wrap { display: flex; flex-direction: column; gap: 1px; }
+.byline { margin: 0 0 0 2px; font-size: 10px; line-height: 1.2; letter-spacing: .08em; color: var(--text-3); }
+.splash { position: absolute; inset: 0; z-index: 1000; display: grid; place-items: center; background: radial-gradient(90% 70% at 50% 38%, #122640 0%, var(--bg) 58%, #04070D 100%); color: var(--text); }
+.splash[hidden] { display: none; }
+.splash.is-leaving { animation: splashOut .48s var(--ease-out) both; pointer-events: none; }
+.splash-inner { display: flex; flex-direction: column; align-items: center; gap: 14px; transform: translateY(-2vh); }
+.splash-mark { width: min(248px, 68vw); }
+.splash-mark svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 24px rgba(0,0,0,.35)); }
+.splash-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: splashDraw .78s var(--ease-out) forwards; }
+.splash-mark path:nth-child(1) { animation-delay: .05s; }
+.splash-mark path:nth-child(2) { animation-delay: .13s; }
+.splash-mark path:nth-child(3) { animation-delay: .21s; }
+.splash-mark path:nth-child(4) { animation-delay: .29s; }
+.splash-mark path:nth-child(5) { animation-delay: .35s; }
+.splash-mark path:nth-child(6) { animation-delay: .40s; }
+.splash-mark path:nth-child(7) { animation-delay: .46s; }
+.splash-mark path:nth-child(8) { animation-delay: .54s; }
+.splash-mark circle { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.2); animation: splashDot .42s cubic-bezier(.34,1.4,.64,1) .72s forwards; }
+.splash-by { margin: 0; opacity: 0; transform: translateY(6px); font-size: 12px; letter-spacing: .14em; color: var(--text-2); animation: splashBy .5s var(--ease-out) .86s forwards; }
+@keyframes splashDraw { to { stroke-dashoffset: 0; } }
+@keyframes splashDot { to { opacity: 1; transform: scale(1); } }
+@keyframes splashBy { to { opacity: 1; transform: none; } }
+@keyframes splashOut { to { opacity: 0; } }
+.reduce-motion .splash-mark path { animation: none; stroke-dashoffset: 0; }
+.reduce-motion .splash-mark circle,
+.reduce-motion .splash-by { animation: none; opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-mark path { animation: none; stroke-dashoffset: 0; }
+  .splash-mark circle, .splash-by { animation: none; opacity: 1; transform: none; }
+}

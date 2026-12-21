@@ -26,4 +26,6 @@ interface EscapeHost {
     fun syncQuickTriggers(enabled: Boolean)
     fun applyLockPolicy(appLock: Boolean)
     fun isAppLocked(): Boolean
+    fun checkForUpdate()
+    fun downloadAndInstallUpdate(url: String, version: String, fileName: String)
 }

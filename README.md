@@ -1,12 +1,13 @@
 # Escape
 
-Escape is an offline Android 10+ app for getting out of awkward situations.
+Escape is a local-first Android 10+ app for getting out of awkward situations.
 It makes realistic fake chat screens and fake incoming calls that show up in
-the phone's real dialer. Everything stays on the phone. No account, no cloud,
-no analytics, no internet permission.
+the phone's real dialer. Chats and call data stay on the phone. No account, no
+cloud, no analytics. Internet access is used only when you check for an update
+and download it from GitHub Releases.
 
 - App name: **Escape**
-- Version: **1.0.2** (`versionCode` 4)
+- Version: **2.0** (`versionCode` 20)
 - Package id: `io.github.monkey453qw.escape`
 - Licence: GNU GPL v3.0 (see [LICENSE](LICENSE))
 - Phone engine credit: adapted from [DDOneApps/Phony](https://github.com/DDOneApps/Phony), see [NOTICE.md](NOTICE.md)
@@ -24,9 +25,9 @@ no analytics, no internet permission.
   details; the undo session ends when you leave the editor.
 - **Persistence:** SQLite (schema v2: projects, messages, media, presets,
   automation history), DataStore settings and session, private image storage,
-  continuous debounced autosave, forced flush on leaving the editor, restore
-  of the last editing session, transactional saves, migration from schema v1
-  and recovery from interrupted saves.
+  continuous debounced autosave, forced flush on leaving the editor,
+  transactional saves, migration from schema v1 and recovery from interrupted
+  saves. Escape opens on Home after launch.
 - **Media:** Android photo picker or camera, 10 MB limit, EXIF-aware sampling,
   resize to 1600 px long side with aspect ratio kept, JPEG stored privately.
 - **Export:** PNG, JPEG 95% or WebP (WebP needs Android 11+). No watermark by
@@ -44,16 +45,19 @@ no analytics, no internet permission.
 - **Quick triggers:** launcher shortcut, Quick Settings tile, external intent
   action `io.github.monkey453qw.escape.action.TRIGGER_FAKE_CALL` (ADB, Tasker,
   MacroDroid), confirmation on by default, automation history.
-- **Settings:** 15 sections and 84 rows, persisted and wired to real behavior.
+- **Settings:** 15 sections, persisted and wired to real behavior.
 - **App lock:** platform BiometricPrompt with device-credential/keyguard
   fallback, neutral recents via `FLAG_SECURE`.
+- **About and updates:** version, build, target SDK, architecture and developer
+  details, plus Check for updates with in-app APK download and install.
+- **Quick tour:** six-scene onboarding tour, replayable from Settings > About.
 
 ## Download and install
 
-Get the APK from [GitHub Releases](../../releases/tag/v1.0.2):
+Get the APK from [GitHub Releases](../../releases/tag/v2.0):
 
 ```
-Escape-v1.0.2-arm64-v8a.apk
+Escape-v2.0-arm64-v8a.apk
 ```
 
 It is debug-signed for sideloading. It supports arm64-v8a phones on Android 10
@@ -62,8 +66,8 @@ browser or file app you use to open it.
 
 ### First-run steps on a phone
 
-1. Open **Escape**. Home shows sample chats. The app restores the last chat
-   you were editing.
+1. Open **Escape**. The logo animates, then Home opens. New users see the
+   quick tour once. You can replay it from Settings > About.
 2. Open **Call setup** and tap **Enable Escape calls**. Turn on **Escape calls**
    in phone settings, then return to Escape. Escape does not need to be your
    default dialer.
@@ -134,6 +138,8 @@ redraw the icon. A preview is written to `artwork/icon-preview.png`.
 
 | Permission | Why |
 | --- | --- |
+| `INTERNET` | Optional update check and APK download from GitHub Releases |
+| `REQUEST_INSTALL_PACKAGES` | Install an update after the user asks |
 | `FOREGROUND_SERVICE` | Short countdown service before the call rings |
 | `WAKE_LOCK` | Keeps the CPU awake for the short countdown |
 | `POST_NOTIFICATIONS` | Countdown notification on Android 13+ |
@@ -142,9 +148,10 @@ redraw the icon. A preview is written to `artwork/icon-preview.png`.
 | `BIND_TELECOM_CONNECTION_SERVICE` (service only) | Lets Android Telecom bind to Escape |
 | `BIND_QUICK_SETTINGS_TILE` (service only) | Quick Settings tile |
 
-There is **no** `INTERNET` permission; network loads are blocked in the
-WebView and local media is served through an intercepted local URL. There are
-no contacts, call log, microphone, camera, SMS or default-dialer permissions.
+WebView network loads are still blocked, and local media is served through an
+intercepted local URL. Native code uses the `INTERNET` permission only for
+GitHub release update checks and APK downloads. There are no contacts, call
+log, microphone, camera, SMS or default-dialer permissions.
 Escape does not use `MANAGE_OWN_CALLS`. The countdown service keeps the safe
 `shortService` foreground type, not `phoneCall`.
 

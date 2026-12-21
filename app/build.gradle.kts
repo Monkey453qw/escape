@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.monkey453qw.escape"
         minSdk = 29
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.0.17"
+        versionCode = 20
+        versionName = "2.0"
 
         // Escape publishes one APK for arm64-v8a phones.
         ndk {

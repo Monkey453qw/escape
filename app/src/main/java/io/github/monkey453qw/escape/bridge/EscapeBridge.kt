@@ -58,10 +58,44 @@ class EscapeBridge(
     fun getBridgeInfo(): String {
         return ok()
             .put("appVersion", appVersionName())
+            .put("appVersionCode", appVersionCode())
+            .put("targetSdk", appContext.applicationInfo.targetSdkVersion)
+            .put("architecture", Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
+            .put("developer", "Vishesh Jha")
+            .put("packageName", appContext.packageName)
             .put("methods", JSONArray(PUBLIC_METHODS))
             .put("ringTimeoutSeconds", BridgeValidation.RING_TIMEOUT_SECONDS)
             .put("allowedDelays", JSONArray(BridgeValidation.ALLOWED_DELAYS.toList()))
             .toString()
+    }
+
+    @JavascriptInterface
+    fun checkForUpdate(): String {
+        return try {
+            host.checkForUpdate()
+            ok().toString()
+        } catch (t: Throwable) {
+            errorJson("update_failed", t.message ?: "Could not check for updates.")
+        }
+    }
+
+    @JavascriptInterface
+    fun downloadAndInstallUpdate(payload: String?): String {
+        return try {
+            val json = parseObject(payload, "invalid_payload")
+            val url = json.optString("url", "")
+            if (!url.startsWith("https://github.com/Monkey453qw/escape/releases/download/")) {
+                throw BridgeException("invalid_url", "Update link is not valid.")
+            }
+            val version = json.optString("version", "").take(24)
+            val fileName = json.optString("fileName", "escape-update.apk").take(80)
+            host.downloadAndInstallUpdate(url, version, fileName)
+            ok().toString()
+        } catch (e: BridgeException) {
+            errorJson(e.code, e.message)
+        } catch (t: Throwable) {
+            errorJson("update_failed", t.message ?: "Could not start the update.")
+        }
     }
 
     @JavascriptInterface
@@ -784,7 +818,8 @@ class EscapeBridge(
             "getCallEngineStatus", "openCallAccountSettings", "markOnboardingDone",
             "scheduleIncomingCall", "cancelScheduledCall", "historyList", "historyClear",
             "getStorageUsage", "getDiagnostics", "exportDiagnostics", "clearLogs", "clearTemp",
-            "getPermissionStatus", "appLockCheck", "syncQuickTriggers", "clearAllData"
+            "getPermissionStatus", "appLockCheck", "syncQuickTriggers", "clearAllData",
+            "checkForUpdate", "downloadAndInstallUpdate"
         )
     }
 }

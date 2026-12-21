@@ -2,12 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-      Escape is local-only. It requests only what the app does:
+      Escape keeps chats and calls local. Permissions used:
+      - INTERNET: only for GitHub release update checks and APK downloads.
+      - REQUEST_INSTALL_PACKAGES: install an update after the user asks.
       - FOREGROUND_SERVICE / WAKE_LOCK: short countdown before the call rings.
       - POST_NOTIFICATIONS: countdown notification on Android 13+.
       - USE_BIOMETRIC: optional app lock (normal permission, no prompt).
-      No INTERNET, contacts, call log, microphone, camera, SMS or dialer permissions.
+      No contacts, call log, microphone, camera, SMS or dialer permissions.
     -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

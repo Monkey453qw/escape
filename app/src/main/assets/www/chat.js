@@ -1061,6 +1061,10 @@
         '<path d="M24 7.5v33M12 13h24v22H12zM12 24h24M24 13l-12 11 12 11 12-11-12-11Z"/>' +
         '</g>'
     };
+    var imageIcons = { reddit: 'icons/reddit.png', chatgpt: 'icons/chatgpt.png', claude: 'icons/claude.png', gemini: 'icons/gemini.png', grok: 'icons/grok.png', perplexity: 'icons/perplexity.png' };
+    if (imageIcons[skin]) {
+      return '<span class="skin-glyph brand-icon-v2 brand-icon-' + skin + '" aria-hidden="true"><img src="' + imageIcons[skin] + '" alt=""></span>';
+    }
     return '<span class="skin-glyph brand-icon-v2 brand-icon-' + skin + '" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation" focusable="false">' + (icons[skin] || '') + '</svg></span>';
   }
   function compressImg(file, cb) {
@@ -1223,10 +1227,6 @@
       });
       self.renderRecent();
       self.updateUndoButtons();
-      if ((!E().getVal || E().getVal('restoreSession') !== false) && window.__escapeBoot && window.__escapeBoot.lastProjectId) {
-        var last = getProject(window.__escapeBoot.lastProjectId);
-        if (last) self.openEditor(last.id, 'home');
-      }
     },
 
     updateUndoButtons: function () {
