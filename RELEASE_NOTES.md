@@ -1,8 +1,10 @@
-# Escape v1.0.15
+# Escape v1.0.16
 
-Rollback release. Installs over v1.0.14 without losing data. Source: https://github.com/Monkey453qw/escape
+Fixes the chat editor jumping up after you tap Add message, Add image or Chat details. Installs over v1.0.15 without losing data. Source: https://github.com/Monkey453qw/escape
 
-## Editor layout
-- This version goes back to the v1.0.7 code, before the editor keyboard patches.
-- All earlier fixes stay: navigation headers, iMessage reactions, Discord rows, Snapchat sent blocks and the Android back button.
-- The new app icons from v1.0.9 are not in this version.
+## Editor fix
+- Tapping any of the three editor buttons no longer scrolls the phone frame up by the height of the hidden bottom bar.
+- The chat title, undo, redo and Export row stay visible.
+- No dark empty band appears at the bottom of the editor.
+- The frame is clipped so focus can no longer move it, focus no longer scrolls the frame, and the frame scroll position resets when a sheet opens or closes and when the screen changes.
+- No other behavior changes.

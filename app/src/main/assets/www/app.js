@@ -251,6 +251,7 @@
     var active = screens[name];
     if (active) {
       active.scrollTop = 0;
+      resetDeviceScroll();
       var heading = active.querySelector('h1, h2, [data-screen-heading]');
       if (heading) {
         if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
@@ -266,14 +267,21 @@
     Object.keys(screens).forEach(function (k) { if (screens[k]) screens[k].inert = on; });
   }
 
+  function resetDeviceScroll() {
+    var device = $('device');
+    if (device) device.scrollTop = 0;
+  }
+
   function closeSheet() {
     sheet.hidden = true;
     sheetBackdrop.hidden = true;
     sheet.setAttribute('aria-hidden', 'true');
     setScreensInert(false);
+    resetDeviceScroll();
     var previous = sheetPreviousFocus;
     sheetPreviousFocus = null;
-    if (previous && previous.isConnected && !previous.disabled) previous.focus();
+    if (previous && previous.isConnected && !previous.disabled) previous.focus({ preventScroll: true });
+    resetDeviceScroll();
   }
 
   function openSheet(title, html) {
@@ -284,11 +292,13 @@
     sheetBackdrop.hidden = false;
     sheet.setAttribute('aria-hidden', 'false');
     setScreensInert(true);
+    resetDeviceScroll();
     var closeBtn = sheetBody.querySelector('.sheet-close:not([data-confirm]):not([data-recent-action])');
     if (closeBtn) closeBtn.addEventListener('click', closeSheet);
     var first = sheet.querySelector('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]');
-    if (first) first.focus();
-    else sheet.focus();
+    if (first) first.focus({ preventScroll: true });
+    else sheet.focus({ preventScroll: true });
+    resetDeviceScroll();
   }
 
   sheet.addEventListener('keydown', function (e) {
