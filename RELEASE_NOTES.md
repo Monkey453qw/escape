@@ -1,10 +1,12 @@
-# Escape v1.0.16
+# Escape v1.0.17
 
-Fixes the chat editor jumping up after you tap Add message, Add image or Chat details. Installs over v1.0.15 without losing data. Source: https://github.com/Monkey453qw/escape
+Fixes dark mode WhatsApp bubble tails and timestamps, and lets you swipe the bottom popup down to minimise it. Installs over v1.0.16 without losing data. Source: https://github.com/Monkey453qw/escape
 
-## Editor fix
-- Tapping any of the three editor buttons no longer scrolls the phone frame up by the height of the hidden bottom bar.
-- The chat title, undo, redo and Export row stay visible.
-- No dark empty band appears at the bottom of the editor.
-- The frame is clipped so focus can no longer move it, focus no longer scrolls the frame, and the frame scroll position resets when a sheet opens or closes and when the screen changes.
+## WhatsApp dark mode
+- Bubble tails now match the dark bubble colours.
+- Timestamps and ticks inside dark bubbles are lighter and easier to read.
+
+## Bottom popup
+- Swipe down on the popup (or its top grip and title) to move it down, and release to minimise it. A short drag springs back.
+- Normal scrolling inside the popup still works.
 - No other behavior changes.

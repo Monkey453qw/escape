@@ -32,6 +32,9 @@
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 88dvh; overflow-y: auto; scrollbar-width: none; padding: 12px 20px calc(24px + var(--safe-bottom)); background: var(--surface-2); border-top: 1px solid rgba(244, 241, 232, .1); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -16px 44px rgba(0, 0, 0, .55); animation: sheetUp .28s var(--ease-out); }
 .sheet[hidden] { display: none; }
 .sheet::-webkit-scrollbar { display: none; }
+#sheet { will-change: transform; }
+#sheet .sheet-grip, #sheet h3 { touch-action: none; }
+#sheet .sheet-grip { cursor: grab; }
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 .sheet-grip { width: 36px; height: 4px; margin: 0 auto 16px; border-radius: var(--r-pill); background: rgba(244, 241, 232, .28); }
 .sheet h3 { margin: 0 0 8px; font-size: var(--t-section); font-weight: 700; letter-spacing: -.01em; color: var(--text); }

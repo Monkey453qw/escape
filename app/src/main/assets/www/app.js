@@ -273,6 +273,7 @@
   }
 
   function closeSheet() {
+    resetSheetDrag();
     sheet.hidden = true;
     sheetBackdrop.hidden = true;
     sheet.setAttribute('aria-hidden', 'true');
@@ -288,6 +289,7 @@
     if (sheet.hidden) sheetPreviousFocus = document.activeElement;
     sheetTitle.textContent = title;
     sheetBody.innerHTML = html;
+    resetSheetDrag();
     sheet.hidden = false;
     sheetBackdrop.hidden = false;
     sheet.setAttribute('aria-hidden', 'false');
@@ -300,6 +302,131 @@
     else sheet.focus({ preventScroll: true });
     resetDeviceScroll();
   }
+
+  /* ---------- Sheet drag to minimise ---------- */
+  var sheetDrag = { active: false, moved: false, startY: 0, lastY: 0, startT: 0, dy: 0, suppressClick: false };
+
+  function resetSheetDrag() {
+    sheetDrag.active = false;
+    sheetDrag.moved = false;
+    sheetDrag.dy = 0;
+    sheetDrag.suppressClick = false;
+    sheet.style.transition = '';
+    sheet.style.transform = '';
+  }
+
+  function sheetCanStartDrag(target) {
+    if (!sheet || sheet.hidden) return false;
+    if (target && target.closest && target.closest('.sheet-grip, #sheetTitle')) return true;
+    return sheet.scrollTop <= 0;
+  }
+
+  function sheetDragMove(clientY, ev) {
+    var dy = clientY - sheetDrag.startY;
+    if (dy > 6) sheetDrag.moved = true;
+    if (!sheetDrag.moved) return;
+    if (ev && ev.cancelable) ev.preventDefault();
+    sheetDrag.dy = Math.max(0, dy);
+    sheet.style.transform = 'translate3d(0,' + sheetDrag.dy + 'px,0)';
+  }
+
+  function sheetDragEnd(clientY, cancelled) {
+    if (!sheetDrag.active) return;
+    var elapsed = Math.max(1, performance.now() - sheetDrag.startT);
+    var velocity = (clientY - sheetDrag.startY) / elapsed;
+    var shouldClose = !cancelled && sheetDrag.moved && (sheetDrag.dy >= 84 || velocity >= 0.6);
+    sheetDrag.active = false;
+    if (sheetDrag.moved) {
+      sheetDrag.suppressClick = true;
+      setTimeout(function () { sheetDrag.suppressClick = false; }, 300);
+    } else {
+      sheet.style.transition = '';
+      sheet.style.transform = '';
+    }
+    if (shouldClose) { closeSheet(); return; }
+    sheet.style.transition = 'transform .22s cubic-bezier(.2,0,0,1)';
+    sheet.style.transform = 'translate3d(0,0,0)';
+    setTimeout(function () {
+      if (!sheetDrag.active && !sheet.hidden) {
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+      }
+    }, 240);
+  }
+
+  sheet.addEventListener('touchstart', function (e) {
+    if (sheet.hidden || e.touches.length !== 1) return;
+    if (!sheetCanStartDrag(e.target)) return;
+    sheetDrag.active = true;
+    sheetDrag.moved = false;
+    sheetDrag.dy = 0;
+    sheetDrag.startY = sheetDrag.lastY = e.touches[0].clientY;
+    sheetDrag.startT = performance.now();
+    sheet.style.transition = 'none';
+  }, { passive: true });
+
+  sheet.addEventListener('touchmove', function (e) {
+    if (!sheetDrag.active || e.touches.length !== 1) return;
+    var y = e.touches[0].clientY;
+    if (y < sheetDrag.lastY && !sheetDrag.moved) {
+      sheetDrag.active = false;
+      sheet.style.transition = '';
+      sheet.style.transform = '';
+      return;
+    }
+    sheetDrag.lastY = y;
+    sheetDragMove(y, e);
+  }, { passive: false });
+
+  sheet.addEventListener('touchend', function () {
+    if (sheetDrag.active) sheetDragEnd(sheetDrag.lastY, false);
+  }, { passive: true });
+
+  sheet.addEventListener('touchcancel', function () {
+    if (sheetDrag.active) sheetDragEnd(sheetDrag.lastY, true);
+  }, { passive: true });
+
+  sheet.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    if (!sheetCanStartDrag(e.target)) return;
+    sheetDrag.active = true;
+    sheetDrag.moved = false;
+    sheetDrag.dy = 0;
+    sheetDrag.startY = sheetDrag.lastY = e.clientY;
+    sheetDrag.startT = performance.now();
+    sheet.style.transition = 'none';
+    if (sheet.setPointerCapture) { try { sheet.setPointerCapture(e.pointerId); } catch (err) {} }
+  });
+
+  sheet.addEventListener('pointermove', function (e) {
+    if (!sheetDrag.active || e.pointerType === 'touch') return;
+    var y = e.clientY;
+    if (y < sheetDrag.lastY && !sheetDrag.moved) {
+      sheetDrag.active = false;
+      sheet.style.transition = '';
+      sheet.style.transform = '';
+      return;
+    }
+    sheetDrag.lastY = y;
+    sheetDragMove(y, e);
+  });
+
+  sheet.addEventListener('pointerup', function (e) {
+    if (e.pointerType === 'touch' || !sheetDrag.active) return;
+    sheetDragEnd(e.clientY, false);
+  });
+
+  sheet.addEventListener('pointercancel', function (e) {
+    if (e.pointerType === 'touch' || !sheetDrag.active) return;
+    sheetDragEnd(sheetDrag.lastY, true);
+  });
+
+  sheet.addEventListener('click', function (e) {
+    if (!sheetDrag.suppressClick) return;
+    e.preventDefault();
+    e.stopPropagation();
+    sheetDrag.suppressClick = false;
+  }, true);
 
   sheet.addEventListener('keydown', function (e) {
     if (e.key !== 'Tab') return;

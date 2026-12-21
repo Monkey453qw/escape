@@ -917,6 +917,12 @@
 .skin-whatsapp.cs-dark .wa-hacts { background: #1F2C34; }
 .skin-whatsapp.cs-dark .wa-t .ticks { color: #53BDEB; }
 
+/* Dark mode bubble tails and readable meta */
+.skin-whatsapp.cs-dark .wa-bubble.them::before { border-top-color: #202C33; }
+.skin-whatsapp.cs-dark .wa-bubble.me::before { border-top-color: #005C4B; }
+.skin-whatsapp.cs-dark .wa-t { color: #B0BEC5; }
+.skin-whatsapp.cs-dark .wa-t .ticks { color: #53BDEB; }
+
 /* Instagram dark */
 .skin-instagram.cs-dark { background: #000; color: #F5F5F5; }
 .skin-instagram.cs-dark .cs-status { color: #F5F5F5; }
@@ -2363,6 +2369,7 @@
 .cs.skin-whatsapp.cs-dark .wa-icbtn, .cs.skin-whatsapp.cs-dark .wa-hacts { color: #AEBAC1; }
 .cs.skin-whatsapp.cs-dark .wa-hacts { background: #1F2C34; }
 .cs.skin-whatsapp.cs-dark .wa-t .ticks { color: #53BDEB; }
+.cs.skin-whatsapp.cs-dark .wa-t { color: #B0BEC5; }
 .cs.skin-instagram.cs-dark { background: #000; color: #F5F5F5; }
 .cs.skin-instagram.cs-dark .cs-status { color: #F5F5F5; }
 .cs.skin-instagram.cs-dark .ig-head { border-bottom-color: #262626; }
