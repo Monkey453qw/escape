@@ -1,4 +1,4 @@
-# Escape v2.1
+# Escape v2.1.1
 
 Escape is a complete offline Android app for fake chat screens and fake
 incoming phone calls. Everything stays on the phone. No account, no cloud, no
@@ -6,11 +6,24 @@ analytics and no internet permission.
 
 ## Install
 
-1. Download `Escape-v2.1-arm64-v8a.apk` from this release.
+1. Download `Escape-v2.1.1-arm64-v8a.apk` from this release.
 2. Open it on an arm64-v8a phone with Android 10 (API 29) or newer.
 3. Allow "Install unknown apps" for your browser or file manager when Android
    asks. The APK is debug-signed.
-4. Open **Escape**. The app opens on **Escape Call** with your saved presets.
+4. Open **Escape**. The app opens on **Escape Call** ready for your first call or chat.
+
+## What is new in 2.1.1
+
+- Brighter secondary text, section labels, hints, placeholders and metadata on
+  dark screens for easier reading.
+- **Custom incoming call** now comes first on Escape Call, with **Saved call
+  presets** below it.
+- A clearer call service status. The account-checking message is gone.
+- Chats now start completely empty: no sample chats, no example messages, no
+  demo contacts and no sample call presets. New chats open blank so you add
+  your own messages and content.
+- Existing sample data from earlier builds is removed automatically on update.
+- Chat cards, empty states and bottom navigation spacing are improved.
 
 ## What is new in 2.1
 

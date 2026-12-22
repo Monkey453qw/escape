@@ -116,8 +116,8 @@
       { key: 'clearLogs', title: 'Clear diagnostic logs', desc: 'Remove local diagnostic data.', type: 'action', label: 'Clear', action: 'clearLogs' }
     ]},
     { title: 'About Escape', items: [
-      { key: 'version', title: 'Version', desc: 'Current app version.', type: 'info', value: '2.1' },
-      { key: 'build', title: 'Build', desc: 'Installed build number.', type: 'info', value: '21' },
+      { key: 'version', title: 'Version', desc: 'Current app version.', type: 'info', value: '2.1.1' },
+      { key: 'build', title: 'Build', desc: 'Installed build number.', type: 'info', value: '23' },
       { key: 'targetSdk', title: 'Target SDK', desc: 'Android API level of this build.', type: 'info', value: '36' },
       { key: 'architecture', title: 'Architecture', desc: 'CPU architecture of this APK.', type: 'info', value: 'arm64-v8a' },
       { key: 'developer', title: 'Developer', desc: 'Who made Escape.', type: 'info', value: 'Vishesh Jha' },
@@ -803,7 +803,7 @@
       if (window.EscapeTour) window.EscapeTour.start();
       else toast('Tour is not ready');
     } else if (name === 'whatsNew') {
-      openSheet("What's new", '<p class="sheet-note"><b>Escape 2.1</b><br>New three-tab shell: Escape Call, Chats and Settings.<br>Escape Call now combines one-tap presets with the custom call form.<br>Chats Studio with search, Messaging and AI filters, grid or list, duplicate and delete.<br>15-skin picker in two groups, with the same real brand icons.<br>Settings grouped into five clean sections, with a new dark, light or system theme.<br><br><b>Escape 2.0</b><br>Quick tour for new users, replayable from About.<br>Fresh Reddit, ChatGPT, Claude, Gemini, Grok and Perplexity icons.<br><br><b>Escape 1.0</b><br>Full chat editor with 15 chat styles, images, replies, stickers, reactions, system messages, call records, group chats and undo/redo.<br>Local autosave, backups, gallery export with PNG, JPEG and WebP, and real incoming calls through Android Telecom.</p><button class="sheet-close">Done</button>');
+      openSheet("What's new", '<p class="sheet-note"><b>Escape 2.1.1</b><br>Brighter secondary text on dark screens.<br>Custom incoming call now comes before saved call presets.<br>Chats start empty: no sample chats, messages or presets.<br>New chats open blank with a clean app style. User content starts from scratch.<br><br><b>Escape 2.1</b><br>New three-tab shell: Escape Call, Chats and Settings.<br>Escape Call now combines one-tap presets with the custom call form.<br>Chats Studio with search, Messaging and AI filters, grid or list, duplicate and delete.<br>15-skin picker in two groups, with the same real brand icons.<br>Settings grouped into five clean sections, with a new dark, light or system theme.<br><br><b>Escape 2.0</b><br>Quick tour for new users, replayable from About.<br>Fresh Reddit, ChatGPT, Claude, Gemini, Grok and Perplexity icons.<br><br><b>Escape 1.0</b><br>Full chat editor with 15 chat styles, images, replies, stickers, reactions, system messages, call records, group chats and undo/redo.<br>Local autosave, backups, gallery export with PNG, JPEG and WebP, and real incoming calls through Android Telecom.</p><button class="sheet-close">Done</button>');
       var wc = sheetBody.querySelector('.sheet-close'); if (wc) wc.addEventListener('click', closeSheet);
     } else if (name === 'licences') {
       openSheet('Open-source licences', '<p class="sheet-note">Escape is licensed under GPLv3. The fake call engine adapts DDOneApps/Phony, licensed under GPLv3. Copyright and licence notices stay with the source.<br><br>Typefaces: Manrope, Inter, Outfit and Source Serif 4, under the SIL Open Font License.</p><button class="sheet-close">Done</button>');
@@ -1099,15 +1099,15 @@
     }
     syncTelecomPill('checking');
     var st = EN.raw('getCallEngineStatus');
-    if (!st.ok) { syncCallStatus(st.message || 'Could not read call engine status.'); syncTelecomPill('checking'); return; }
+    if (!st.ok) { syncCallStatus(st.message || 'Call service unavailable. Try again.'); syncTelecomPill('off'); return; }
     accountStatus = st;
     var status = st.accountStatus || (st.accountEnabled ? 'enabled' : 'unknown');
     var enabled = status === 'enabled';
-    syncTelecomPill(enabled ? 'ready' : 'setup');
+    syncTelecomPill(enabled ? 'ready' : (status === 'disabled' ? 'setup' : 'checking'));
     $('callAccountBox').hidden = status !== 'disabled';
-    if (enabled) syncCallStatus('');
+    if (enabled) syncCallStatus('Call service is ready.');
     else if (status === 'disabled') syncCallStatus('Escape calls account is registered but not enabled yet. Turn it on in phone settings.');
-    else syncCallStatus('Escape calls account is checking. Try again in a moment.');
+    else syncCallStatus('Checking call service…');
     if (enabled && st.onboardingDone !== true) {
       EN.raw('markOnboardingDone');
       if (window.__escapeBoot) window.__escapeBoot.onboardingDone = true;

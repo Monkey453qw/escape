@@ -33,15 +33,6 @@
     perplexity: { name: 'Perplexity', group: 'ai', tint: '#1FB8CD', dark: '#128A9B' }
   };
   var SKIN_ORDER = ['whatsapp', 'instagram', 'messenger', 'reddit', 'telegram', 'imessage', 'android_sms', 'iphone_sms', 'discord', 'snapchat', 'chatgpt', 'claude', 'gemini', 'grok', 'perplexity'];
-  var AI_TEXT = 'Here are three diplomatic options depending on how bold you are feeling:\n\n1. **Async-first:** "To save everyone 30 minutes, I put the decisions in a quick doc — reply if anything looks off."\n2. **Calendar-friendly:** "Looks like we can wrap this up in Slack and give everyone their afternoon back."\n3. **Short & direct:** "Happy to handle this over email unless we need a live call."';
-  var AI_PROMPT = "Give me 3 polite ways to say 'this meeting could have been an email.'";
-  var COVER_CONVO = [
-    { from: 'them', kind: 'text', text: 'be honest, does this work as the cover shot?', time: '9:41' },
-    { from: 'me', kind: 'image', image: 'asset:cover', time: '9:41' },
-    { from: 'them', kind: 'text', text: "100% that one. don't overthink it.", time: '9:41', reactions: [{ e: '❤️', n: 1 }] },
-    { from: 'me', kind: 'text', text: 'posting before I change my mind', time: '9:41' }
-  ];
-  function withIds(list) { return list.map(function (m) { m.id = m.id || uid(); return m; }); }
   function defaultPlatform(skin) { return (skin === 'android_sms') ? 'android' : 'ios'; }
   var MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -99,85 +90,14 @@
     '<svg viewBox="0 0 10 14" aria-hidden="true"><rect x="1" y="1" width="8" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.8" y="5" width="4.4" height="6.2" rx="1" fill="currentColor"/></svg>' +
     '</span></div>';
   function defaultChat(skin) {
-    var p = { id: uid('p'), kind: 'chat', skin: skin, title: 'New chat', meName: 'Me', messages: [], updatedAt: Date.now(), created: true, appearance: { theme: 'light', bg: 'default', bgImage: '', bgDim: 25, bgBlur: 0 }, platform: defaultPlatform(skin) };
-    if (skin === 'whatsapp') {
-      p.title = 'Late night chat';
-      p.contact = { name: 'Maya Rivera', sub: '', avatar: 'asset:maya' };
-      p.messages = [
-        { from: 'them', kind: 'text', text: 'Did it work?', time: '9:41' },
-        { from: 'me', kind: 'text', text: 'Wait it actually worked!', time: '9:41' },
-        { from: 'me', kind: 'image', image: 'asset:cover', time: '9:41' }
-      ];
-    } else if (skin === 'iphone_sms') {
-      p.title = 'Dinner tonight';
-      p.contact = { name: 'Mom', sub: '', avatar: '' };
-      p.messages = [
-        { from: 'them', kind: 'text', text: 'Hey, are you free tonight?', time: '9:38' },
-        { from: 'me', kind: 'text', text: 'Yeah! What time?', time: '9:42' },
-        { from: 'them', kind: 'text', text: 'Around 8? I made reservations at that ramen place.', time: '9:43' }
-      ];
-    } else if (skin === 'messenger') {
-      p.title = 'Brunch plan';
-      p.contact = { name: 'Mom', sub: 'Active now', avatar: 'asset:mom' };
-      p.messages = [
-        { from: 'them', kind: 'text', text: 'Your aunt thinks brunch is at 10. It is 11.', time: '9:41' },
-        { from: 'me', kind: 'text', text: 'Please intercept before she leaves.', time: '9:41' },
-        { from: 'me', kind: 'image', image: 'asset:cover', time: '9:41' },
-        { from: 'them', kind: 'text', text: 'Too late. She already set the table.', time: '9:41' },
-        { from: 'me', kind: 'text', text: 'Emergency upgraded.', time: '9:41', reactions: [{ e: '😂', n: 1 }] }
-      ];
-    } else if (skin === 'discord') {
-      p.title = 'Server talk';
-      p.contact = { name: 'Noa', sub: '', avatar: 'asset:noa' };
-      p.messages = withIds(JSON.parse(JSON.stringify(COVER_CONVO)));
-    } else if (skin === 'telegram') {
-      p.title = 'Cover shot';
-      p.contact = { name: 'Noa', sub: 'Active now', avatar: 'asset:noa' };
-      p.messages = withIds([
-        { from: 'them', kind: 'text', text: 'did you pick the one from the cafe?', time: '9:38' },
-        { from: 'me', kind: 'text', text: 'the light was so good in that corner', time: '9:39' },
-        { from: 'them', kind: 'text', text: 'be honest, does this work as the cover shot?', time: '9:40' },
-        { from: 'me', kind: 'image', image: 'asset:cover', time: '9:41' },
-        { from: 'them', kind: 'text', text: '100% that one. don\'t overthink it.', time: '9:41', reactions: [{ e: '\u2764\ufe0f', n: 1 }] },
-        { from: 'me', kind: 'text', text: 'posting before I change my mind', time: '9:41' }
-      ]);
-    } else if (skin === 'chatgpt' || skin === 'claude' || skin === 'gemini' || skin === 'grok' || skin === 'perplexity') {
-      p.title = 'Meeting email';
-      var names = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini 3.5 Flash', grok: 'Grok 4.5', perplexity: 'Sonar' };
-      p.contact = { name: names[skin], sub: '', avatar: '' };
-      p.messages = [
-        { from: 'me', kind: 'text', text: AI_PROMPT, time: '9:41' },
-        { from: 'them', kind: 'text', text: (skin === 'perplexity' ? 'Here are three diplomatic options depending on how bold you are feeling [1]:\n\n1. **Async-first:** "To save everyone 30 minutes, I put the decisions in a quick doc. Reply if anything looks off." [2]\n2. **Calendar-friendly:** "Looks like we can wrap this up in Slack and give everyone their afternoon back."\n3. **Short & direct:** "Happy to handle this over email unless we need a live call."' : AI_TEXT), time: '9:41' }
-      ];
-    } else {
-      p.title = (skin === 'instagram' || skin === 'snapchat' || skin === 'telegram' || skin === 'imessage' || skin === 'reddit' || skin === 'android_sms') ? 'Cover shot' : 'New chat';
-      p.contact = { name: 'Noa', sub: 'Active now', avatar: 'asset:noa' };
-      p.messages = withIds(JSON.parse(JSON.stringify(COVER_CONVO)));
-    }
-    p.messages.forEach(function (m) { if (!m.id) m.id = uid(); });
-    return p;
-  }
-
-  function seedProjects() {
-    var now = Date.now();
-    var defs = [
-      ['instagram', 'Cover shot', 12 * 60 * 1000],
-      ['whatsapp', 'Late night chat', 2 * 3600 * 1000],
-      ['discord', 'Server talk', 26 * 3600 * 1000],
-      ['chatgpt', 'Homework help', 2 * 86400 * 1000]
-    ];
-    return defs.map(function (d) {
-      var p = defaultChat(d[0]);
-      p.title = d[1];
-      if (d[0] === 'chatgpt') {
-        p.title = 'Homework help';
-        p.messages[0].text = 'Explain step 3 in my homework.';
-        p.messages[1].text = 'Step 3: divide both sides by 2.\n\nYou get **x = 9**. Check it by putting 9 back into the first line.';
-      }
-      p.updatedAt = now - d[2];
-      p.seed = true;
-      return p;
-    });
+    var names = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', grok: 'Grok', perplexity: 'Perplexity' };
+    return {
+      id: uid('p'), kind: 'chat', skin: skin, title: 'New chat', meName: 'Me', messages: [],
+      updatedAt: Date.now(), created: true,
+      appearance: { theme: 'light', bg: 'default', bgImage: '', bgDim: 25, bgBlur: 0 },
+      platform: defaultPlatform(skin),
+      contact: { name: names[skin] || '', sub: '', avatar: '' }
+    };
   }
 
   var PROJ_KEY = 'escape.projects.v2';
@@ -198,19 +118,32 @@
     return p;
   }
 
+  function isLegacySampleChat(p) {
+    if (!p) return false;
+    if (p.seed === true) return true;
+    var msgs = p.messages || [];
+    var first = msgs[0] && msgs[0].text;
+    if (p.skin === 'whatsapp' && p.title === 'Late night chat' && first === 'Did it work?' && msgs.length === 3) return true;
+    if (p.skin === 'instagram' && p.title === 'Cover shot' && first === 'be honest, does this work as the cover shot?' && msgs.length === 4) return true;
+    if (p.skin === 'discord' && p.title === 'Server talk' && first === 'be honest, does this work as the cover shot?' && msgs.length === 4) return true;
+    if (p.skin === 'chatgpt' && p.title === 'Homework help' && first === 'Explain step 3 in my homework.' && msgs.length === 2) return true;
+    return false;
+  }
+
   var projects = [];
   if (isNative) {
     var listRes = EN.raw('projectsList');
     if (listRes.ok && Array.isArray(listRes.projects)) projects = listRes.projects.map(normalizeProject).filter(Boolean);
+    var legacyNative = projects.filter(isLegacySampleChat);
+    if (legacyNative.length) {
+      legacyNative.forEach(function (p) { EN.req('projectDelete', { id: p.id }); });
+      projects = projects.filter(function (p) { return !isLegacySampleChat(p); });
+    }
   } else {
     try { projects = JSON.parse(localStorage.getItem(PROJ_KEY) || 'null'); } catch (e) { projects = null; }
     if (!Array.isArray(projects)) projects = [];
-    projects = projects.map(normalizeProject).filter(Boolean);
-  }
-  var seededNow = false;
-  if (!projects.length) {
-    projects = seedProjects().map(normalizeProject);
-    seededNow = true;
+    projects = projects.map(normalizeProject).filter(Boolean).filter(function (p) { return !isLegacySampleChat(p); });
+    try { localStorage.setItem(PROJ_KEY, JSON.stringify(projects)); } catch (e) {}
   }
 
   var saveTimer = null;
@@ -262,28 +195,28 @@
   function getProject(id) { return projects.filter(function (p) { return p.id === id; })[0]; }
   function touch(p) { p.updatedAt = Date.now(); }
 
+  function isLegacySamplePreset(pr) {
+    if (!pr) return false;
+    return (pr.name === 'Mom' && pr.number === '+919800000210') ||
+      (pr.name === 'Boss' && pr.number === '+919000000418') ||
+      (pr.name === 'Friend' && pr.number === '+919900000037');
+  }
   function loadPresets() {
-    var raw = null;
+    var raw = [];
     if (isNative) {
       var r = EN.raw('presetsLoad');
       if (r.ok && Array.isArray(r.presets)) raw = r.presets;
-      if (!raw || !raw.length) {
-        raw = [
-          { id: 'c1', name: 'Mom', number: '+919800000210', sec: 10, photo: '' },
-          { id: 'c2', name: 'Boss', number: '+919000000418', sec: 20, photo: '' },
-          { id: 'c3', name: 'Friend', number: '+919900000037', sec: 5, photo: '' }
-        ];
-        EN.req('presetsSave', raw);
-      }
+      var cleaned = raw.filter(function (pr) { return !isLegacySamplePreset(pr); });
+      if (cleaned.length !== raw.length) EN.req('presetsSave', cleaned);
+      raw = cleaned;
     } else {
-      try { raw = JSON.parse(localStorage.getItem(PRESET_KEY) || 'null'); } catch (e) { raw = null; }
-      if (!Array.isArray(raw) || !raw.length) {
-        raw = [
-          { id: 'c1', name: 'Mom', number: '+919800000210', sec: 10, photo: '' },
-          { id: 'c2', name: 'Boss', number: '+919000000418', sec: 20, photo: '' },
-          { id: 'c3', name: 'Friend', number: '+919900000037', sec: 5, photo: '' }
-        ];
+      try { raw = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]'); } catch (e) { raw = []; }
+      if (!Array.isArray(raw)) raw = [];
+      var cleanedLocal = raw.filter(function (pr) { return !isLegacySamplePreset(pr); });
+      if (cleanedLocal.length !== raw.length) {
+        try { localStorage.setItem(PRESET_KEY, JSON.stringify(cleanedLocal)); } catch (e2) {}
       }
+      raw = cleanedLocal;
     }
     return raw.map(function (pr) { pr.photo = pr.photo || ''; if (!pr.number) pr.number = ''; return pr; });
   }
@@ -1241,7 +1174,7 @@
         EN.req('clearAllData', { resetSettings: false });
         reloadProjectsFromNative();
       } else {
-        projects = []; presets = loadPresets(); savePresets();
+        projects = []; presets = []; savePresets();
         saveProjects(true);
       }
       this.currentId = null;
@@ -1366,14 +1299,16 @@
       if (!list.length) {
         wrap.innerHTML = '<div class="chats-empty">' +
           (q
-            ? 'No chats match "' + esc(q) + '". <button type="button" class="empty-clear" id="chatsEmptyClear">Clear search</button>'
-            : 'No chats yet.') +
+            ? '<strong>No chats match "' + esc(q) + '".</strong><span>Try another name or app.</span><button type="button" class="btn-primary btn-inline empty-cta" id="chatsEmptyClear">Clear search</button>'
+            : '<strong>No chats yet</strong><span>Your conversations will appear here after you create one.</span><button type="button" class="btn-primary btn-inline empty-cta" id="chatsEmptyNew">+ New chat</button>') +
           '</div>';
         var clear = $('chatsEmptyClear');
         if (clear) clear.addEventListener('click', function () {
           $('chatsSearch').value = '';
           UI.renderChats();
         });
+        var newBtn = $('chatsEmptyNew');
+        if (newBtn) newBtn.addEventListener('click', function () { UI.openPicker('new', 'chats'); });
         return;
       }
       wrap.innerHTML = list.map(function (p) { return projectRow(p); }).join('');
@@ -1399,7 +1334,7 @@
       var self = this;
       $('pickerLabel').textContent = this.pickerMode === 'switch' ? 'Change style' : 'New chat';
       $('pickerTitle').textContent = 'Chat style';
-      $('pickerSub').textContent = this.pickerMode === 'switch' ? 'The same messages, in another chat style.' : 'Pick the app this chat should look like. You can change it later.';
+      $('pickerSub').textContent = this.pickerMode === 'switch' ? 'The same messages, in another chat style.' : 'Pick an app style. You can change it later.';
       var cur = this.currentId ? getProject(this.currentId) : null;
       function card(id) {
         var s = SKINS[id];
@@ -1461,7 +1396,9 @@
         this.applyEditClasses();
         $('editorHint').textContent = 'Editing message. Tap Save or Cancel when done.';
       } else {
-        $('editorHint').textContent = 'Tap a bubble in the preview to edit it. · ' + p.messages.length + (p.messages.length === 1 ? ' message' : ' messages');
+        $('editorHint').textContent = p.messages.length
+          ? 'Tap a bubble in the preview to edit it. · ' + p.messages.length + (p.messages.length === 1 ? ' message' : ' messages')
+          : 'No messages yet. Use Add message below to add your first message.';
         if (!E().getVal || E().getVal('autoScroll') !== false) { var bodyEl = $('chatFrame').querySelector('.cs-body'); if (bodyEl) { try { bodyEl.scrollTop = bodyEl.scrollHeight; } catch (e) {} } }
       }
       var self = this;
@@ -2162,7 +2099,7 @@
       var wrap = $('presetsList');
       if (!wrap) return;
       if (!presets.length) {
-        wrap.innerHTML = '<div class="chats-empty">No presets yet.<button class="empty-cta" id="presetEmptyNew">New preset</button></div>';
+        wrap.innerHTML = '<div class="chats-empty"><strong>No saved presets</strong><span>Saved call presets will appear here.</span><button type="button" class="btn-primary btn-inline empty-cta" id="presetEmptyNew">+ New preset</button></div>';
         var b = $('presetEmptyNew');
         if (b) b.addEventListener('click', function () { UI.openPresetForm(null, { name: '', number: '', sec: 10 }); });
         return;
@@ -2292,11 +2229,6 @@
       });
     }
   };
-
-  if (seededNow) {
-    projects.forEach(function (p) { saveProjectNow(p); });
-    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-  }
 
   window.EscapeUI = UI;
 })();

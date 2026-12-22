@@ -60,7 +60,7 @@
                 <circle cx="145" cy="33.5" r="4.6" fill="currentColor"/>
               </svg>
             </div>
-            <span class="wordmark-ver" id="appVersionPill">v2.1</span>
+            <span class="wordmark-ver" id="appVersionPill">v2.1.1</span>
           </div>
         </div>
         <div class="topbar-right">
@@ -83,26 +83,18 @@
 
         <div class="section-block">
           <div class="section-head">
-            <h2 class="section-label">One-tap call presets</h2>
-            <button type="button" class="text-action" id="newPresetBtn">+ New preset</button>
-          </div>
-          <div id="presetsList" class="presets-grid"></div>
-        </div>
-
-        <div class="section-block">
-          <div class="section-head">
             <h2 class="section-label">Custom incoming call</h2>
             <button type="button" class="text-action" id="callHistoryBtn">History</button>
           </div>
           <form id="callForm" class="card field-group" novalidate>
             <label class="field">
               <span class="field-label">Caller name</span>
-              <input class="input" id="callerName" name="callerName" type="text" autocomplete="off" placeholder="e.g. Mum" maxlength="40" aria-describedby="callerError">
+              <input class="input" id="callerName" name="callerName" type="text" autocomplete="off" placeholder="Enter name" maxlength="40" aria-describedby="callerError">
               <span class="field-error" id="callerError" hidden>Enter a caller name.</span>
             </label>
             <label class="field">
               <span class="field-label">Caller number <span class="field-opt">Optional</span></span>
-              <input class="input" id="callerNumber" name="callerNumber" type="tel" inputmode="tel" autocomplete="off" placeholder="+91 98••• ••210" maxlength="20">
+              <input class="input" id="callerNumber" name="callerNumber" type="tel" inputmode="tel" autocomplete="off" placeholder="Enter phone number" maxlength="20">
               <span class="field-error" id="numberError" hidden>Enter 2 to 19 digits, or leave it blank.</span>
             </label>
             <div class="field">
@@ -142,6 +134,14 @@
             <button type="submit" class="primary-btn" id="previewCallBtn">Start incoming call</button>
             <button type="button" class="ghost-btn" id="savePresetBtn">Save current as preset</button>
           </form>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-label">Saved call presets</h2>
+            <button type="button" class="text-action" id="newPresetBtn">+ New preset</button>
+          </div>
+          <div id="presetsList" class="presets-grid"></div>
         </div>
       </div>
     </div>
@@ -286,7 +286,7 @@
         </div>
         <div class="section-meta" id="sectionMeta"></div>
         <div id="settingsList"></div>
-        <p class="settings-foot">Escape 2.1 · Local-first · Made by Vishesh</p>
+        <p class="settings-foot">Escape 2.1.1 · Local-first · Made by Vishesh</p>
       </div>
     </div>
 
