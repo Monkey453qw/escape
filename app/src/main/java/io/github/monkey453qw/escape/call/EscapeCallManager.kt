@@ -83,8 +83,61 @@ class EscapeCallManager(private val context: Context) {
 
     /** Returns "enabled", "disabled" or "unknown" when Android hides the state. */
     fun accountEnabledState(): String {
-        val account = readAccount() ?: return "unknown"
-        return if (account.isEnabled) "enabled" else "disabled"
+        val account = readAccount()
+        if (account != null) return if (account.isEnabled) "enabled" else "disabled"
+        val telecom = telecomManager ?: return "unknown"
+        if (Build.VERSION.SDK_INT >= 35) {
+            val listed = runCatching {
+                telecom.registeredPhoneAccounts.firstOrNull { it.accountHandle == accountHandle() }
+            }.getOrNull()
+            if (listed != null && listed.isEnabled) return "enabled"
+        }
+        val phase = EscapeCallStateStore.phase
+        if (phase == EscapeCallStateStore.PHASE_SCHEDULED ||
+            phase == EscapeCallStateStore.PHASE_RINGING ||
+            phase == EscapeCallStateStore.PHASE_ANSWERED
+        ) return "enabled"
+        if (!isAccountRegistered()) return "disabled"
+        return probeAccountEnabled(telecom)
+    }
+
+    /**
+     * addNewIncomingCall() throws when the account is disabled. Probe with a
+     * marked request that EscapeConnectionService cancels at once, so the
+     * state is readable without phone permissions and without ringing.
+     */
+    private fun probeAccountEnabled(telecom: TelecomManager): String {
+        return try {
+            val incomingExtras = Bundle().apply {
+                putBoolean(EXTRA_ACCOUNT_PROBE, true)
+            }
+            val extras = Bundle().apply {
+                putParcelable(
+                    TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
+                    Uri.fromParts(PhoneAccount.SCHEME_TEL, "000", null)
+                )
+                putBundle(TelecomManager.EXTRA_INCOMING_CALL_EXTRAS, incomingExtras)
+            }
+            try {
+                telecom.addNewIncomingCall(accountHandle(), extras)
+            } catch (first: SecurityException) {
+                val (code, _) = classifySecurityException(first)
+                if (code != "account_not_registered") throw first
+                registerOrUpdateAccount()
+                telecom.addNewIncomingCall(accountHandle(), extras)
+            }
+            "enabled"
+        } catch (s: SecurityException) {
+            val message = s.message.orEmpty()
+            when {
+                message.contains("not enabled for this user", ignoreCase = true) -> "disabled"
+                message.contains("not registered for this user", ignoreCase = true) -> "disabled"
+                else -> "unknown"
+            }
+        } catch (t: Throwable) {
+            val message = t.message.orEmpty()
+            if (message.contains("not enabled for this user", ignoreCase = true)) "disabled" else "unknown"
+        }
     }
 
     private fun classifySecurityException(error: SecurityException): Pair<String, String> {
@@ -222,6 +275,7 @@ class EscapeCallManager(private val context: Context) {
         const val EXTRA_RESPECT_VOLUME = "io.github.monkey453qw.escape.extra.RESPECT_VOLUME"
         const val EXTRA_AUTO_END = "io.github.monkey453qw.escape.extra.AUTO_END"
         const val EXTRA_AUTO_END_SECONDS = "io.github.monkey453qw.escape.extra.AUTO_END_SECONDS"
+        const val EXTRA_ACCOUNT_PROBE = "io.github.monkey453qw.escape.extra.ACCOUNT_PROBE"
 
         private const val TAG = "EscapeCallManager"
         private const val PREFS_NAME = "escape_call_state"

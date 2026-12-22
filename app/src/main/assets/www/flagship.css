@@ -142,7 +142,7 @@ body { background: radial-gradient(120% 80% at 50% 0%, rgba(59, 130, 246, .08) 0
 }
 .status-pill:hover { background: var(--surface-2); color: var(--text); }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex: none; }
-.status-dot.is-warn { background: #F59E0B; }
+.status-dot.is-warn { background: var(--danger); }
 .status-dot.is-off { background: var(--text-3); }
 
 /* ---------- Scroll area ---------- */

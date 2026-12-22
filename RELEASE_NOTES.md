@@ -14,6 +14,8 @@ analytics and no internet permission.
 
 ## What is new in 2.1.1
 
+- Call status is now accurate on Escape Call: red **Setup** until the calling
+  account is enabled, then green **Ready**. It no longer stays on Checking.
 - Brighter secondary text, section labels, hints, placeholders and metadata on
   dark screens for easier reading.
 - **Custom incoming call** now comes first on Escape Call, with **Saved call

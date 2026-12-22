@@ -24,6 +24,9 @@ class EscapeConnectionService : ConnectionService() {
         request: ConnectionRequest
     ): Connection {
         val extras = request.extras?.getBundle(TelecomManager.EXTRA_INCOMING_CALL_EXTRAS)
+        if (extras?.getBoolean(EscapeCallManager.EXTRA_ACCOUNT_PROBE, false) == true) {
+            return Connection.createCanceledConnection()
+        }
         val number = request.address?.schemeSpecificPart?.takeIf { it.isNotBlank() }
             ?: extras?.getString(EscapeCallManager.EXTRA_CALLER_NUMBER).orEmpty()
         val name = extras?.getString(EscapeCallManager.EXTRA_CALLER_NAME).orEmpty().ifBlank { number }
