@@ -1,21 +1,70 @@
-# Escape v2.0
+# Escape v2.1
 
-The big v2.0 update. Escape now opens with a new logo animation, lands on Home, and includes a six-scene quick tour for new users. Installs over any v1.0.x build without losing data. Source: https://github.com/Monkey453qw/escape
+Escape is a complete offline Android app for fake chat screens and fake
+incoming phone calls. Everything stays on the phone. No account, no cloud, no
+analytics and no internet permission.
 
-## New in v2.0
-- **Startup animation:** the Escape logo draws itself on launch, with "made by Vishesh" below it.
-- **Always start on Home:** Escape no longer jumps into the last chat editor on launch.
-- **Quick tour:** a six-scene cinematic tour shows chat styles, the editor, calls, presets, export and privacy. It appears once for new users and can be replayed from Settings > About.
-- **About Escape:** shows version, build number, target SDK, architecture and developer details. Includes a Check for updates button with in-app download and install.
-- **Fresh brand icons:** Reddit, ChatGPT, Claude, Gemini, Grok and Perplexity now use the six new icons in the chat style picker and chat details.
-- **Home signature:** "made by Vishesh" appears below the Escape logo.
+## Install
 
-## Build details
-- Version: 2.0
-- Build: 20
-- Target SDK: 36
-- Architecture: arm64-v8a
-- Developer: Vishesh Jha
+1. Download `Escape-v2.1-arm64-v8a.apk` from this release.
+2. Open it on an arm64-v8a phone with Android 10 (API 29) or newer.
+3. Allow "Install unknown apps" for your browser or file manager when Android
+   asks. The APK is debug-signed.
+4. Open **Escape**. The app opens on **Escape Call** with your saved presets.
 
-## Permissions note
-Internet permission is used only for the optional update check and APK download from this repository's GitHub Releases. Chats, images and call data stay on the phone.
+## What is new in 2.1
+
+- New three-tab shell: **Escape Call**, **Chats** and **Settings**. The old
+  marketing Home screen and five-tab bar are gone.
+- **Escape Call** brings one-tap presets and the custom call form together,
+  with the same real saved presets, caller name, number and photo, delay,
+  ringtone, vibrate, auto-end, countdown, Telecom call flow and trigger
+  history. No demo callers.
+- **Chats Studio**: search, Messaging and AI filters, grid or list view, new
+  chat, duplicate, rename and delete, all backed by your real saved chats.
+  Every one of the 15 chat templates and its brand icon is unchanged.
+- **15-skin picker** in two groups, Messaging Apps (10) and AI Assistants (5),
+  with the same real icons. You can also switch a chat style from the editor.
+- **Settings** now has five clean groups: General & Display, Call Engine,
+  Chats & Export, Privacy & Data and About. Every setting, default and native
+  action is kept, and there is a new **Theme** setting: System, Dark or Light.
+- The editor and export flow are unchanged: edit bubbles, media, replies,
+  stickers, reactions, members, appearance, undo and redo, then export PNG,
+  JPEG or WebP and save or share.
+
+## Quick use
+
+- **Escape Call:** pick a preset and tap **Start call**, or fill in a caller
+  and tap **Start incoming call**. Enable **Escape calls** in phone settings
+  once (default dialer is not required).
+- **Chats:** tap **New chat**, pick one of 15 styles, then tap a bubble or
+  **Add message** to edit. Details, look, background, avatars, replies,
+  stickers, reactions, system messages, call records, group chats and text
+  styles are all in the editor. Undo and redo are in the editor header.
+- **Save:** Chats save automatically on the phone.
+- **Export:** Open a chat, tap **Export**, pick PNG, JPEG or WebP, then
+  **Save to gallery** or **Share**. No watermark by default. Android's status
+  and navigation bars are never in the export.
+- **Presets and triggers:** Save call presets from Escape Call. Use the
+  **Fake call** Quick Settings tile, the launcher shortcut, or send the
+  external intent:
+  `adb shell am start -a io.github.monkey453qw.escape.action.TRIGGER_FAKE_CALL`
+  Tasker and MacroDroid can send the same activity intent.
+- **Settings:** Every section saves on the phone. App lock uses biometrics or
+  the device screen lock. Backup export/import uses the Android file picker
+  and a local ZIP with JSON and images.
+- **Backup:** Settings > Privacy & Data > **Export project backup** /
+  **Import project backup**.
+
+## What needs a real phone check
+
+- Android Telecom incoming call display, answer, decline, missed timeout,
+  ringtone, vibration and caller photo best effort vary by phone maker and
+  default Phone app.
+- Gallery saving, Android share sheet, SAF backup pickers, biometric app lock,
+  notifications, Quick Settings tile, launcher shortcut and external intents.
+- The light and dark themes on a real phone, and the new 3-tab layout at
+  different screen sizes and font scales.
+- The app is debug-signed, not release-signed with a private key.
+
+Source code for this APK: https://github.com/Monkey453qw/escape (GPLv3).

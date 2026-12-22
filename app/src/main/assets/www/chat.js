@@ -929,19 +929,6 @@
     if (csEl) decorateChatDom(csEl, p);
     return csEl ? csEl.outerHTML : '';
   }
-  function renderThumbChat(p) { return renderChat(p, { statusBar: true }); }
-
-  function scaleThumbs(root) {
-    if (!root) return;
-    Array.prototype.forEach.call(root.querySelectorAll('.thumb-live'), function (th) {
-      var cs = th.querySelector('.cs');
-      if (!cs) return;
-      var w = th.clientWidth;
-      if (!w) return;
-      cs.style.transform = 'scale(' + (w / 390) + ')';
-      cs.style.transformOrigin = 'top left';
-    });
-  }
   function scaleFrame(stage, frame, fixedH) {
     if (!stage || !frame) return;
     var cs = frame.querySelector('.cs');
@@ -956,14 +943,6 @@
     cs.style.transformOrigin = 'top left';
   }
 
-  function stripPreviewA11y(html) {
-    return html
-      .replace(/<(\/?)button/gi, '<$1span')
-      .replace(/\sdata-msg(?:="[^"]*")?/gi, '')
-      .replace(/\srole="[^"]*"/gi, '')
-      .replace(/\stabindex="[^"]*"/gi, '')
-      .replace(/\saria-[a-z-]+(?:="[^"]*")?/gi, '');
-  }
 
   function fmtPhone(n) {
     if (!n) return 'No number';
@@ -982,14 +961,29 @@
     }
     return s;
   }
+  function lastMessageText(p) {
+    var list = p.messages || [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var m = list[i];
+      if (m.kind === 'image') return 'Photo';
+      if (m.kind === 'sticker') return (m.text || 'Sticker');
+      if (m.kind === 'system') return m.text || 'System message';
+      if (m.text) return m.text;
+    }
+    return 'No messages yet';
+  }
+
   function projectRow(p) {
-    return '<div class="chat-item">' +
-      '<button type="button" class="chat-row" data-open="' + esc(p.id) + '">' +
-      '<span class="thumb thumb-live chat-thumb" aria-hidden="true" inert>' + stripPreviewA11y(renderThumbChat(p)) + '</span>' +
-      '<span class="chat-row-txt"><strong title="' + esc(p.title) + '">' + esc(p.title) + '</strong><span>' + esc(SKINS[p.skin] ? SKINS[p.skin].name : p.skin) + ' · ' + esc(relTime(p.updatedAt)) + '</span></span>' +
+    var skinName = SKINS[p.skin] ? SKINS[p.skin].name : p.skin;
+    return '<article class="chat-card" data-card="' + esc(p.id) + '">' +
+      '<button type="button" class="chat-card-head" data-open="' + esc(p.id) + '" aria-label="Open ' + esc(p.title) + '">' +
+      skinGlyph(p.skin) +
+      '<span class="chat-card-title"><strong title="' + esc(p.title) + '">' + esc(p.title) + '</strong><span>' + esc(skinName) + ' · ' + esc(relTime(p.updatedAt)) + '</span></span>' +
       '</button>' +
-      '<button class="rc-more" type="button" data-menu="' + esc(p.id) + '" aria-label="Options for ' + esc(p.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button>' +
-      '</div>';
+      '<p class="chat-card-preview">' + esc(lastMessageText(p)) + '</p>' +
+      '<div class="chat-card-foot"><span class="chat-when">' + (p.messages ? p.messages.length : 0) + (p.messages && p.messages.length === 1 ? ' message' : ' messages') + '</span>' +
+      '<button class="rc-more" type="button" data-menu="' + esc(p.id) + '" aria-label="Options for ' + esc(p.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button></div>' +
+      '</article>';
   }
 
   function skinGlyph(skin) {
@@ -1163,8 +1157,8 @@
   var UI = {
     currentId: null,
     pickerMode: 'new',
-    pickerReturn: 'home',
-    editorReturn: 'home',
+    pickerReturn: 'chats',
+    editorReturn: 'chats',
     chatsFilter: 'all',
     exportFmt: 'png',
     inited: false,
@@ -1173,11 +1167,14 @@
       if (this.inited) return;
       this.inited = true;
       var self = this;
+      this.chatLayout = E().getVal && E().getVal('_chatLayout') === 'list' ? 'list' : 'grid';
       $('pickerBack').addEventListener('click', function () {
-        if (self.pickerMode === 'switch') { self.openEditor(self.currentId); }
-        else { E().showScreen(self.pickerReturn || 'home'); self.renderRecent(); }
+        if (self.pickerMode === 'switch') { self.openEditor(self.currentId, 'chats'); }
+        else { E().showScreen(self.pickerReturn || 'chats'); }
       });
       $('editorBack').addEventListener('click', function () { self.leaveEditor(); });
+      var skinSwitch = $('editorSkinSwitch');
+      if (skinSwitch) skinSwitch.addEventListener('click', function () { self.openPicker('switch', 'editor'); });
       $('editorUndoBtn').addEventListener('click', function () { if (E().buzz) E().buzz(8); undoAction(); });
       $('editorRedoBtn').addEventListener('click', function () { if (E().buzz) E().buzz(8); redoAction(); });
       $('editorExportBtn').addEventListener('click', function () { self.openExport(); });
@@ -1199,6 +1196,9 @@
       wireInlineEdit(self);
       $('chatsNewBtn').addEventListener('click', function () { self.openPicker('new', 'chats'); });
       $('chatsSearch').addEventListener('input', function () { self.renderChats(); });
+      var gb = $('chatsGridBtn'), lb = $('chatsListBtn');
+      if (gb) gb.addEventListener('click', function () { self.setChatLayout('grid'); E().buzz(6); });
+      if (lb) lb.addEventListener('click', function () { self.setChatLayout('list'); E().buzz(6); });
       Array.prototype.forEach.call(document.querySelectorAll('#screen-chats .f-chip'), function (c) {
         c.addEventListener('click', function () {
           Array.prototype.forEach.call(document.querySelectorAll('#screen-chats .f-chip'), function (x) { x.classList.remove('is-on'); });
@@ -1222,10 +1222,8 @@
       window.addEventListener('resize', function () {
         if ($('screen-editor').classList.contains('active')) self.scaleEditor();
         if ($('screen-export').classList.contains('active')) self.scaleExport();
-        scaleThumbs($('screen-home'));
-        scaleThumbs($('screen-chats'));
       });
-      self.renderRecent();
+      self.renderPresets();
       self.updateUndoButtons();
     },
 
@@ -1248,7 +1246,6 @@
       }
       this.currentId = null;
       clearHistory();
-      this.renderRecent();
       this.renderChats();
       this.renderPresets();
     },
@@ -1260,43 +1257,19 @@
       clearHistory();
       this.renderRecent();
       this.renderChats();
-      if ($('screen-presets').classList.contains('active')) this.renderPresets();
-      if ($('screen-editor').classList.contains('active')) E().showScreen('home');
+      this.renderPresets();
+      if ($('screen-editor').classList.contains('active')) E().showScreen('chats');
     },
 
-    renderRecent: function () {
-      var grid = $('recentGrid');
-      if (!grid) return;
-      var view = E().getVal('_recentView') === 'list' ? 'list' : 'grid';
-      grid.classList.toggle('is-list', view === 'list');
-      $('viewGrid').classList.toggle('is-on', view === 'grid');
-      $('viewList').classList.toggle('is-on', view === 'list');
-      var clearedAt = parseInt(E().getVal('_recentClearedAt') || '0', 10) || 0;
-      var list = projects.filter(function (p) { return p.updatedAt > clearedAt; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, 4);
-      if (!list.length) {
-        grid.innerHTML = '<div class="recent-empty"><strong>No chats yet.</strong><button class="empty-cta" id="emptyCreate">Start a chat</button></div>';
-        var eb = $('emptyCreate');
-        if (eb) eb.addEventListener('click', function () { UI.openPicker('new', 'home'); });
-        return;
-      }
-      grid.innerHTML = list.map(function (p) {
-        return '<div class="recent-item">' +
-          '<button type="button" class="recent-card" data-recent="' + esc(p.id) + '">' +
-          '<span class="thumb thumb-live" aria-hidden="true" inert>' + stripPreviewA11y(renderThumbChat(p)) + '</span>' +
-          '<span class="rc-text"><strong title="' + esc(p.title) + '">' + esc(p.title) + '</strong><span>' + esc(SKINS[p.skin] ? SKINS[p.skin].name : p.skin) + ' · ' + esc(relTime(p.updatedAt)) + '</span></span>' +
-          '</button>' +
-          '<button class="rc-more" type="button" data-more="' + esc(p.id) + '" aria-label="Options for ' + esc(p.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button>' +
-          '</div>';
-      }).join('');
-      Array.prototype.forEach.call(grid.querySelectorAll('.recent-card'), function (card) {
-        card.addEventListener('click', function () {
-          UI.openEditor(card.dataset.recent, 'home');
-        });
-      });
-      Array.prototype.forEach.call(grid.querySelectorAll('[data-more]'), function (btn) {
-        btn.addEventListener('click', function (e) { e.stopPropagation(); UI.openChatMenu(btn.dataset.more, 'home'); });
-      });
-      requestAnimationFrame(function () { scaleThumbs(grid); });
+    renderRecent: function () {},
+    setChatLayout: function (mode) {
+      this.chatLayout = mode === 'list' ? 'list' : 'grid';
+      if (E().setVal) E().setVal('_chatLayout', this.chatLayout);
+      var wrap = $('chatsList');
+      if (wrap) wrap.classList.toggle('is-list', this.chatLayout === 'list');
+      var gb = $('chatsGridBtn'), lb = $('chatsListBtn');
+      if (gb) { gb.classList.toggle('is-on', this.chatLayout === 'grid'); gb.setAttribute('aria-pressed', this.chatLayout === 'grid' ? 'true' : 'false'); }
+      if (lb) { lb.classList.toggle('is-on', this.chatLayout === 'list'); lb.setAttribute('aria-pressed', this.chatLayout === 'list' ? 'true' : 'false'); }
     },
 
     openChatMenu: function (id, origin) {
@@ -1378,7 +1351,6 @@
       clearHistory();
       this.renderChats();
       E().showScreen('chats');
-      requestAnimationFrame(function () { scaleThumbs($('screen-chats')); });
     },
     renderChats: function () {
       var wrap = $('chatsList');
@@ -1405,7 +1377,8 @@
         return;
       }
       wrap.innerHTML = list.map(function (p) { return projectRow(p); }).join('');
-      Array.prototype.forEach.call(wrap.querySelectorAll('.chat-row'), function (row) {
+      this.setChatLayout(this.chatLayout);
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-open]'), function (row) {
         row.addEventListener('click', function () {
           UI.openEditor(row.dataset.open, 'chats');
         });
@@ -1413,13 +1386,12 @@
       Array.prototype.forEach.call(wrap.querySelectorAll('[data-menu]'), function (btn) {
         btn.addEventListener('click', function (e) { e.stopPropagation(); UI.openChatMenu(btn.dataset.menu, 'chats'); });
       });
-      requestAnimationFrame(function () { scaleThumbs(wrap); });
     },
 
     openPicker: function (mode, from) {
       clearHistory();
       this.pickerMode = mode === 'switch' ? 'switch' : 'new';
-      this.pickerReturn = from || 'home';
+      this.pickerReturn = from || 'chats';
       this.renderPicker();
       E().showScreen('picker');
     },
@@ -1444,8 +1416,8 @@
       var ais = SKIN_ORDER.filter(function (k) { return SKINS[k].group === 'ai'; });
       var pref = preferredNewSkin();
       $('pickerGrid').innerHTML =
-        '<p class="picker-group">Chat apps</p><div class="skin-grid">' + apps.map(card).join('') + '</div>' +
-        '<p class="picker-group">AI chats</p><div class="skin-grid">' + ais.map(card).join('') + '</div>';
+        '<p class="picker-group">Messaging Apps (' + apps.length + ')</p><div class="skin-grid">' + apps.map(card).join('') + '</div>' +
+        '<p class="picker-group">AI Assistants (' + ais.length + ')</p><div class="skin-grid">' + ais.map(card).join('') + '</div>';
       Array.prototype.forEach.call($('pickerGrid').querySelectorAll('.skin-card'), function (b) {
         b.addEventListener('click', function () {
           if (E().buzz) E().buzz(8);
@@ -1460,7 +1432,7 @@
           if (E().setVal) E().setVal('_lastSkin', skin);
           var p = normalizeProject(applyChatDefaults(defaultChat(skin)));
           projects.unshift(p); saveProjects(true);
-          self.openEditor(p.id, 'picker');
+          self.openEditor(p.id, 'chats');
         });
       });
     },
@@ -1471,7 +1443,7 @@
       if (this.currentId !== p.id) clearHistory();
       this.currentId = p.id;
       editorDirty = false;
-      if (returnTo) this.editorReturn = returnTo;
+      this.editorReturn = returnTo || this.editorReturn || 'chats';
       if (isNative) EN.req('sessionSet', { projectId: p.id });
       E().showScreen('editor');
       this.renderEditor();
@@ -1503,7 +1475,7 @@
         saveProjects(true);
         editorDirty = false;
         flushProjects();
-        var back = self.editorReturn || 'home';
+        var back = self.editorReturn || 'chats';
         self.currentId = null;
         if (isNative) EN.req('sessionSet', { projectId: '' });
         clearHistory();
@@ -2066,7 +2038,7 @@
           UI.currentId = null;
           if (isNative) EN.req('sessionSet', { projectId: '' });
           clearHistory();
-          E().showScreen('home'); UI.renderRecent(); UI.renderChats(); E().toast('Chat deleted');
+          E().showScreen('chats'); UI.renderChats(); E().toast('Chat deleted');
         };
         if (E().getVal('confirmProjectDelete') === false) run();
         else E().confirmAction('Delete chat?', '"' + esc(p.title) + '" will be removed from this phone. This cannot be undone.', 'Delete', run);
@@ -2083,7 +2055,7 @@
       var self = this;
       requestAnimationFrame(function () { self.scaleExport(); });
     },
-    scaleExport: function () { scaleFrame($('exportStage'), $('exportFrame'), 470); },
+    scaleExport: function () { scaleFrame($('exportStage'), $('exportFrame')); },
     exportScalePercent: function () { return E().getVal('resolution') === 'Standard' ? 75 : 100; },
     renderExport: function () {
       var p = getProject(this.currentId);
@@ -2184,7 +2156,7 @@
 
     openPresets: function () {
       this.renderPresets();
-      E().showScreen('presets');
+      E().showScreen('call');
     },
     renderPresets: function () {
       var wrap = $('presetsList');
@@ -2309,7 +2281,7 @@
         else presets.push({ id: uid('c'), name: name, number: number, sec: d.sec, photo: d.photo || '' });
         if (!savePresets()) return;
         E().closeSheet(); E().toast(id ? 'Preset saved' : 'Preset created');
-        if ($('screen-presets').classList.contains('active')) UI.renderPresets();
+        UI.renderPresets();
       });
       var pd = $('prDelete');
       if (pd) pd.addEventListener('click', function () {

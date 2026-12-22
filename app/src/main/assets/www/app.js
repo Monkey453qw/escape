@@ -9,6 +9,7 @@
   var CHAT_STYLES = ['WhatsApp', 'Instagram DM', 'Messenger', 'Reddit chat', 'Telegram', 'iMessage', 'Android SMS', 'iPhone SMS', 'Discord', 'Snapchat', 'ChatGPT', 'Claude', 'Gemini', 'Grok', 'Perplexity'];
   var SECTIONS = [
     { title: 'Appearance', items: [
+      { key: 'appTheme', title: 'Theme', desc: 'Dark, light or your phone theme.', type: 'chips', options: ['System', 'Dark', 'Light'], def: 'Dark' },
       { key: 'density', title: 'Interface density', desc: 'Spacing for lists and rows.', type: 'chips', options: ['Comfortable', 'Compact'], def: 'Comfortable' },
       { key: 'motion', title: 'Animation', desc: 'Fades and pulses in the app.', type: 'chips', options: ['Full', 'Reduced'], def: 'Full' },
       { key: 'contrast', title: 'High contrast text', desc: 'Stronger secondary text on screens.', type: 'toggle', def: false }
@@ -115,8 +116,8 @@
       { key: 'clearLogs', title: 'Clear diagnostic logs', desc: 'Remove local diagnostic data.', type: 'action', label: 'Clear', action: 'clearLogs' }
     ]},
     { title: 'About Escape', items: [
-      { key: 'version', title: 'Version', desc: 'Current app version.', type: 'info', value: '2.0' },
-      { key: 'build', title: 'Build', desc: 'Installed build number.', type: 'info', value: '20' },
+      { key: 'version', title: 'Version', desc: 'Current app version.', type: 'info', value: '2.1' },
+      { key: 'build', title: 'Build', desc: 'Installed build number.', type: 'info', value: '21' },
       { key: 'targetSdk', title: 'Target SDK', desc: 'Android API level of this build.', type: 'info', value: '36' },
       { key: 'architecture', title: 'Architecture', desc: 'CPU architecture of this APK.', type: 'info', value: 'arm64-v8a' },
       { key: 'developer', title: 'Developer', desc: 'Who made Escape.', type: 'info', value: 'Vishesh Jha' },
@@ -172,7 +173,7 @@
     countdownCaller: null
   };
 
-  var screens = { home: $('screen-home'), call: $('screen-call'), settings: $('screen-settings'), chats: $('screen-chats'), picker: $('screen-picker'), editor: $('screen-editor'), presets: $('screen-presets'), export: $('screen-export') };
+  var screens = { call: $('screen-call'), settings: $('screen-settings'), chats: $('screen-chats'), picker: $('screen-picker'), editor: $('screen-editor'), export: $('screen-export') };
   var device = $('device');
   var bottomNav = $('bottomNav');
   var sheet = $('sheet');
@@ -227,8 +228,18 @@
   }
 
   function applySettings() {
-    if (getVal('motion') === 'Reduced') document.documentElement.classList.add('reduce-motion');
-    else document.documentElement.classList.remove('reduce-motion');
+    var theme = getVal('appTheme') || 'Dark';
+    var dark = theme === 'Dark' || (theme === 'System' && !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
+    var root = document.documentElement;
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    root.setAttribute('data-density', getVal('density') === 'Compact' ? 'compact' : 'comfortable');
+    root.setAttribute('data-contrast', getVal('contrast') ? 'high' : 'normal');
+    root.setAttribute('data-touch', getVal('touchSize') === 'Large' ? 'large' : 'standard');
+    root.setAttribute('data-motion', getVal('motion') === 'Reduced' ? 'reduced' : 'full');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#F8F8FA');
+    if (getVal('motion') === 'Reduced') root.classList.add('reduce-motion');
+    else root.classList.remove('reduce-motion');
     device.classList.toggle('density-compact', getVal('density') === 'Compact');
     device.classList.toggle('hc', !!getVal('contrast'));
     device.classList.toggle('large-targets', getVal('touchSize') === 'Large');
@@ -247,12 +258,15 @@
     })[0];
     if (oldScreen) previousScreenFocus[oldScreen] = document.activeElement;
     Object.keys(screens).forEach(function (k) { if (screens[k]) screens[k].classList.toggle('active', k === name); });
-    var tabRoots = ['home', 'chats', 'call', 'presets'];
+    var tabRoots = ['call', 'chats', 'settings'];
     bottomNav.classList.toggle('is-hidden', tabRoots.indexOf(name) === -1);
-    $('navHome').classList.toggle('is-on', name === 'home');
-    $('navChats').classList.toggle('is-on', name === 'chats');
-    $('navPresets').classList.toggle('is-on', name === 'presets');
     $('navCall').classList.toggle('is-on', name === 'call');
+    $('navChats').classList.toggle('is-on', name === 'chats');
+    $('navSettings').classList.toggle('is-on', name === 'settings');
+    document.querySelectorAll('#bottomNav .nav-tab').forEach(function (t) {
+      if (t.dataset.nav === name) t.setAttribute('aria-current', 'page');
+      else t.removeAttribute('aria-current');
+    });
     var active = screens[name];
     if (active) {
       active.scrollTop = 0;
@@ -456,221 +470,6 @@
     });
   }
 
-  function openChatNotice(appName) {
-    var label = appName === 'AI chat' ? 'AI chat' : appName;
-    openSheet(label, '<p class="sheet-note">The ' + esc(label) + ' chat editor comes next. The chat builder is not part of this preview yet.</p><button class="sheet-close">Got it</button>');
-  }
-
-  /* ---------- Recent edits ---------- */
-  var RECENT_KEY = 'escape.recent.v1';
-  var RECENT_VIEW_KEY = 'escape.recent.view';
-  var DEFAULT_RECENT = [
-    { id: 'r1', title: 'Late night chat', app: 'WhatsApp', time: '12 min ago', tone: 'wa' },
-    { id: 'r2', title: 'Server talk', app: 'Discord', time: 'Yesterday', tone: 'dc' },
-    { id: 'r3', title: 'Homework help', app: 'ChatGPT', time: '2 days ago', tone: 'ai' },
-    { id: 'r4', title: 'Mom is calling', app: 'Call', time: '3 days ago', tone: 'call' }
-  ];
-  var recentItems;
-  try { recentItems = JSON.parse(localStorage.getItem(RECENT_KEY) || 'null'); } catch (e) { recentItems = null; }
-  if (!Array.isArray(recentItems)) recentItems = DEFAULT_RECENT.slice();
-  var recentView = getVal('_recentView') === 'list' ? 'list' : 'grid';
-
-  function saveRecent() { try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentItems)); } catch (e) {} }
-
-  function svgStatus() {
-    return '<text x="8" y="11" font-size="4.6" font-weight="600" fill="#D8E1E8">21:04</text>' +
-      '<g fill="#D8E1E8" opacity=".85">' +
-      '<rect x="132" y="7" width="1.8" height="4" rx=".6"/><rect x="135.6" y="5.6" width="1.8" height="5.4" rx=".6"/>' +
-      '<rect x="139.2" y="4.2" width="1.8" height="6.8" rx=".6"/>' +
-      '<rect x="146" y="4.8" width="9" height="5.2" rx="1.2" fill="none" stroke="#D8E1E8" stroke-width=".7"/>' +
-      '<rect x="148" y="6.2" width="4.6" height="2.4" rx=".5"/><rect x="156" y="6.3" width="1.1" height="2.2" rx=".4"/></g>';
-  }
-
-  function svgMini(item) {
-    var tone = item.tone || 'ai';
-    var open = '<svg class="mini" viewBox="0 0 170 224" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
-
-    if (tone === 'wa') {
-      return open + '<rect width="170" height="224" fill="#0B141A"/>' +
-        '<g opacity=".05" fill="none" stroke="#9FC3B5" stroke-width=".6">' +
-        '<circle cx="34" cy="92" r="6"/><path d="M120 130l6 6m0-6l-6 6"/><circle cx="140" cy="72" r="4"/>' +
-        '<path d="M28 154h8v8h-8z"/><path d="M98 168c4-4 10-4 14 0"/><circle cx="146" cy="112" r="3"/></g>' +
-        svgStatus() +
-        '<rect y="16" width="170" height="30" fill="#1F2C34"/>' +
-        '<path d="M19 27l-4 4 4 4" fill="none" stroke="#C7D0D8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<circle cx="36" cy="31" r="8.5" fill="#3E5460"/><text x="36" y="33.4" text-anchor="middle" font-size="6.4" font-weight="600" fill="#E7EEF3">M</text>' +
-        '<text x="49" y="29.4" font-size="6.4" font-weight="600" fill="#E9EDEF">Mum</text>' +
-        '<text x="49" y="36.8" font-size="4.3" fill="#8696A0">online</text>' +
-        '<g fill="none" stroke="#AEBAC1" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M140 27.5c1.3 3.2 3.8 5.7 7 7l1.3-1.8 2.4.8-.3 2.2c-.1.6-.6 1-1.2 1-5.7-.2-10.2-4.7-10.4-10.4 0-.6.4-1.1 1-1.2l2.2-.3.8 2.4-1.8 1.3"/></g>' +
-        '<g fill="#AEBAC1"><circle cx="159" cy="31" r="1.2"/><circle cx="155" cy="31" r="1.2"/><circle cx="151" cy="31" r="1.2"/></g>' +
-        '<rect x="64" y="52" width="42" height="11" rx="5.5" fill="#182229"/><text x="85" y="59.5" text-anchor="middle" font-size="4.4" fill="#8696A0">Today</text>' +
-        '<rect x="8" y="71" width="94" height="20" rx="6" fill="#202C33"/><text x="14" y="81" font-size="5.4" fill="#E9EDEF">Are you still up?</text><text x="95" y="87.5" text-anchor="end" font-size="3.7" fill="#8696A0">21:02</text>' +
-        '<rect x="66" y="96" width="96" height="20" rx="6" fill="#005C4B"/><text x="72" y="106" font-size="5.4" fill="#E9EDEF">Almost done</text><text x="143" y="112.5" text-anchor="end" font-size="3.7" fill="#A7D9CE">21:04</text><text x="158" y="112.5" text-anchor="end" font-size="4" fill="#53BDEB">✓✓</text>' +
-        '<rect x="8" y="121" width="112" height="20" rx="6" fill="#202C33"/><text x="14" y="131" font-size="5.4" fill="#E9EDEF">Call me after 9</text><text x="113" y="137.5" text-anchor="end" font-size="3.7" fill="#8696A0">21:04</text>' +
-        '<rect x="88" y="146" width="74" height="18" rx="6" fill="#005C4B"/><text x="94" y="156.5" font-size="5.4" fill="#E9EDEF">okay</text><text x="145" y="160" text-anchor="end" font-size="3.7" fill="#A7D9CE">21:05</text><text x="158" y="160" text-anchor="end" font-size="4" fill="#53BDEB">✓✓</text>' +
-        '<rect y="196" width="170" height="28" fill="#1F2C34"/>' +
-        '<circle cx="17" cy="210" r="6" fill="none" stroke="#8696A0" stroke-width="1.1"/><circle cx="15.3" cy="209.3" r=".7" fill="#8696A0"/><circle cx="18.7" cy="209.3" r=".7" fill="#8696A0"/><path d="M14.8 212c1.4 1.3 3 1.3 4.4 0" fill="none" stroke="#8696A0" stroke-width=".8" stroke-linecap="round"/>' +
-        '<rect x="30" y="201" width="114" height="17" rx="8.5" fill="#2A3942"/><text x="38" y="211.5" font-size="4.5" fill="#8696A0">Message</text>' +
-        '<g fill="none" stroke="#8696A0" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M151 206l5.5 2.6-5.5 2.6 1-2.6-1-2.6Z" transform="rotate(90 154 209)"/><path d="M156 207v5"/></g>' +
-        '</svg>';
-    }
-
-    if (tone === 'dc') {
-      return open + '<rect width="170" height="224" fill="#313338"/>' +
-        '<rect width="22" height="224" fill="#1E1F22"/>' +
-        '<rect x="4" y="24" width="14" height="14" rx="5" fill="#5865F2"/><path d="M8 31h6M11 28v6" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>' +
-        '<circle cx="11" cy="54" r="7" fill="#4E5058"/><circle cx="11" cy="78" r="7" fill="#3B3D44"/><circle cx="11" cy="102" r="7" fill="#45474F"/>' +
-        '<rect x="4" y="120" width="14" height="14" rx="5" fill="#2B2D31"/><path d="M11 124v6M8 127h6" stroke="#949BA4" stroke-width="1.1" stroke-linecap="round"/>' +
-        svgStatus() +
-        '<rect x="22" y="16" width="148" height="30" fill="#313338"/><rect x="22" y="45.5" width="148" height=".7" fill="#26282C"/>' +
-        '<text x="31" y="36" font-size="9" font-weight="500" fill="#80848E">#</text><text x="39" y="36" font-size="6.2" font-weight="600" fill="#F2F3F5">deployments</text>' +
-        '<g fill="none" stroke="#949BA4" stroke-width="1.1" stroke-linecap="round"><path d="M140 29h7M140 33h7M140 25h5"/><circle cx="155" cy="31" r="4"/><path d="M158 34l3 3"/></g>' +
-        '<circle cx="34" cy="66" r="7" fill="#C77B3B"/><text x="34" y="68.3" text-anchor="middle" font-size="5" font-weight="600" fill="#fff">A</text>' +
-        '<text x="46" y="62" font-size="5.4" font-weight="600" fill="#F2F3F5">Arjun</text><text x="70" y="62" font-size="4" fill="#949BA4">Today at 20:41</text>' +
-        '<text x="46" y="70.5" font-size="5.4" fill="#DBDEE1">deploy is green</text>' +
-        '<circle cx="34" cy="88" r="7" fill="#5865F2"/><text x="34" y="90.3" text-anchor="middle" font-size="5" font-weight="600" fill="#fff">Y</text>' +
-        '<text x="46" y="84" font-size="5.4" font-weight="600" fill="#F2F3F5">You</text><text x="60" y="84" font-size="4" fill="#949BA4">Today at 20:42</text>' +
-        '<text x="46" y="92.5" font-size="5.4" fill="#DBDEE1">nice, pushing now</text>' +
-        '<circle cx="34" cy="112" r="7" fill="#7D5BA6"/><text x="34" y="114.3" text-anchor="middle" font-size="5" font-weight="600" fill="#fff">A</text>' +
-        '<text x="46" y="108" font-size="5.4" font-weight="600" fill="#F2F3F5">Arjun</text><text x="70" y="108" font-size="4" fill="#949BA4">Today at 20:43</text>' +
-        '<text x="46" y="116.5" font-size="5.4" fill="#DBDEE1">tags are up, check #release</text>' +
-        '<rect x="46" y="124" width="48" height="13" rx="6.5" fill="#2B2D31" stroke="#3F4147" stroke-width=".5"/><text x="51" y="132.5" font-size="5" fill="#DBDEE1">✓ 3</text>' +
-        '<rect x="30" y="196" width="132" height="18" rx="5" fill="#383A40"/><circle cx="38" cy="205" r="4.2" fill="#4E5058"/><path d="M38 203v4M36 205h4" stroke="#949BA4" stroke-width=".9" stroke-linecap="round"/>' +
-        '<text x="46" y="206.8" font-size="4.5" fill="#6D6F78">Message #deployments</text>' +
-        '</svg>';
-    }
-
-    if (tone === 'call') {
-      return open + '<rect width="170" height="224" fill="#0E1F33"/>' +
-        '<ellipse cx="85" cy="94" rx="95" ry="86" fill="#1C3554" opacity=".55"/>' +
-        svgStatus() +
-        '<text x="85" y="42" text-anchor="middle" font-size="4.8" font-weight="500" fill="#B8C7DA" letter-spacing=".3">Incoming call</text>' +
-        '<circle cx="85" cy="89" r="25" fill="#2B4A6B" stroke="#5079A6" stroke-width=".8"/>' +
-        '<text x="85" y="96" text-anchor="middle" font-size="16" font-weight="600" fill="#E8F0F8">' + esc((item.title || 'M').charAt(0).toUpperCase()) + '</text>' +
-        '<text x="85" y="134" text-anchor="middle" font-size="8.6" font-weight="600" fill="#F4F1E9">' + esc(item.title || 'Mum') + '</text>' +
-        '<text x="85" y="146" text-anchor="middle" font-size="4.3" fill="#A9BBD0">Mobile · +91 98••• ••210</text>' +
-        '<circle cx="49" cy="183" r="16" fill="#D9453A"/>' +
-        '<g transform="rotate(135 49 183) translate(42.6 176.6) scale(.55)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.8 9 3.4c.7-.1 1.3.3 1.5 1l1 3.1c.2.6 0 1.2-.5 1.6L9.6 10c1 2 2.4 3.4 4.4 4.4l.9-1.4c.4-.5 1-.7 1.6-.5l3.1 1c.7.2 1.1.8 1 1.5l-.4 2.4c-.1.7-.7 1.2-1.4 1.2C10.4 18.6 4.4 12.6 4.4 4.2c0-.2.1-.4.2-.4Z"/></g>' +
-        '<circle cx="121" cy="183" r="16" fill="#2FA35B"/>' +
-        '<g transform="translate(114.6 176.6) scale(.55)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.8 9 3.4c.7-.1 1.3.3 1.5 1l1 3.1c.2.6 0 1.2-.5 1.6L9.6 10c1 2 2.4 3.4 4.4 4.4l.9-1.4c.4-.5 1-.7 1.6-.5l3.1 1c.7.2 1.1.8 1 1.5l-.4 2.4c-.1.7-.7 1.2-1.4 1.2C10.4 18.6 4.4 12.6 4.4 4.2c0-.2.1-.4.2-.4Z"/></g>' +
-        '<text x="49" y="210" text-anchor="middle" font-size="4.2" fill="#C8D5E4">Decline</text>' +
-        '<text x="121" y="210" text-anchor="middle" font-size="4.2" fill="#C8D5E4">Answer</text>' +
-        '</svg>';
-    }
-
-    // AI chat (ChatGPT-style)
-    return open + '<rect width="170" height="224" fill="#212121"/>' +
-      svgStatus() +
-      '<rect y="16" width="170" height="30" fill="#212121"/>' +
-      '<g fill="none" stroke="#C7C7C7" stroke-width="1.1" stroke-linecap="round"><path d="M14 27h9M14 31h9M14 35h6"/></g>' +
-      '<text x="85" y="34.5" text-anchor="middle" font-size="6.2" font-weight="600" fill="#ECECEC">ChatGPT</text>' +
-      '<path d="M101 30.5l2.2 2.2 2.2-2.2" fill="none" stroke="#9B9B9B" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<g fill="none" stroke="#C7C7C7" stroke-width="1.1" stroke-linecap="round"><path d="M146 27v8M142 31h8"/></g>' +
-      '<rect x="88" y="52" width="72" height="22" rx="11" fill="#2F2F2F"/><text x="96" y="66" font-size="5.4" fill="#ECECEC">Explain step 3</text>' +
-      '<circle cx="22" cy="89" r="5.5" fill="none" stroke="#ECECEC" stroke-width="1.2"/><circle cx="22" cy="89" r="2" fill="#ECECEC"/>' +
-      '<text x="32" y="88" font-size="5.5" font-weight="600" fill="#ECECEC">Here\'s the short version.</text>' +
-      '<rect x="32" y="96" width="116" height="3.4" rx="1.7" fill="#9B9B9B" opacity=".5"/>' +
-      '<rect x="32" y="103" width="102" height="3.4" rx="1.7" fill="#9B9B9B" opacity=".5"/>' +
-      '<text x="32" y="122" font-size="5" fill="#C9C9C9">1.  Multiply both sides by 4</text>' +
-      '<text x="32" y="133" font-size="5" fill="#C9C9C9">2.  Add 6 to both sides</text>' +
-      '<text x="32" y="144" font-size="5" fill="#C9C9C9">3.  Divide by 2</text>' +
-      '<rect x="32" y="153" width="118" height="22" rx="6" fill="#171717" stroke="#333" stroke-width=".6"/>' +
-      '<text x="40" y="167" font-size="7" font-weight="500" fill="#ECECEC" font-family="ui-monospace, Menlo, monospace">x = 9</text>' +
-      '<rect x="12" y="196" width="146" height="20" rx="10" fill="#2F2F2F"/>' +
-      '<text x="22" y="208.5" font-size="4.6" fill="#8E8E8E">Message ChatGPT</text>' +
-      '<circle cx="147" cy="206" r="6" fill="#ECECEC"/><path d="M144.5 206h5M147.5 203.5v5" stroke="#212121" stroke-width="1.1" stroke-linecap="round"/>' +
-      '</svg>';
-  }
-
-  function renderRecent() {
-    if (window.EscapeUI && window.EscapeUI.renderRecent) { window.EscapeUI.renderRecent(); return; }
-    var grid = $('recentGrid');
-    grid.classList.toggle('is-list', recentView === 'list');
-    $('viewGrid').classList.toggle('is-on', recentView === 'grid');
-    $('viewList').classList.toggle('is-on', recentView === 'list');
-    $('viewGrid').setAttribute('aria-pressed', recentView === 'grid' ? 'true' : 'false');
-    $('viewList').setAttribute('aria-pressed', recentView === 'list' ? 'true' : 'false');
-    if (!recentItems.length) {
-      grid.innerHTML = '<div class="recent-empty"><strong>Nothing here yet.</strong>Saved on this phone.<button class="empty-cta" id="emptyCreate">Create a chat</button></div>';
-      var emptyBtn = $('emptyCreate');
-      if (emptyBtn) emptyBtn.addEventListener('click', function () { buzz('button'); openChatNotice('New chat'); });
-      return;
-    }
-    grid.innerHTML = recentItems.map(function (r) {
-      return '<div class="recent-card" role="button" tabindex="0" data-recent="' + esc(r.id) + '">' +
-        '<span class="thumb">' + svgMini(r) + '</span>' +
-        '<div class="rc-row"><span class="rc-text"><strong>' + esc(r.title) + '</strong><span>' + esc(r.app) + ' · ' + esc(r.time) + '</span></span>' +
-        '<button class="rc-more" type="button" data-more="' + esc(r.id) + '" aria-label="Options for ' + esc(r.title) + '">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg></button></div></div>';
-    }).join('');
-    grid.querySelectorAll('.recent-card').forEach(function (card) {
-      card.addEventListener('click', function (e) {
-        if (e.target.closest('[data-more]')) return;
-        var item = recentItems.filter(function (r) { return r.id === card.dataset.recent; })[0];
-        if (item) openRecentItem(item);
-      });
-      card.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          var item = recentItems.filter(function (r) { return r.id === card.dataset.recent; })[0];
-          if (item) openRecentItem(item);
-        }
-      });
-    });
-    grid.querySelectorAll('[data-more]').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var item = recentItems.filter(function (r) { return r.id === btn.dataset.more; })[0];
-        if (item) openRecentItem(item);
-      });
-    });
-  }
-
-  function openRecentItem(item) {
-    buzz('button');
-    openSheet(item.title,
-      '<p class="sheet-note">' + esc(item.app) + ' · ' + esc(item.time) + '. Saved on this phone.</p>' +
-      '<div class="sheet-actions"><button class="sheet-close danger-btn" data-recent-action="delete">Delete</button><button class="sheet-close" data-recent-action="rename">Rename</button><button class="sheet-close" data-recent-action="duplicate">Duplicate</button></div>' +
-      '<button class="sheet-close" data-recent-close>Close</button>');
-    sheetBody.querySelectorAll('[data-recent-action]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var act = b.dataset.recentAction;
-        if (act === 'rename') {
-          openSheet('Rename', '<div class="field"><span class="field-label">Name</span><input id="renameInput" type="text" value="' + esc(item.title) + '" maxlength="40"></div><button class="primary-btn" id="renameSave">Save name</button>');
-          var inp = $('renameInput');
-          var save = $('renameSave');
-          if (inp) { inp.focus(); inp.select(); }
-          if (save) save.addEventListener('click', function () {
-            var v = (inp.value || '').trim();
-            if (!v) { toast('Enter a name'); return; }
-            item.title = v; saveRecent(); renderRecent(); closeSheet(); toast('Renamed');
-          });
-          return;
-        }
-        closeSheet();
-        if (act === 'duplicate') {
-          recentItems.unshift({ id: 'r' + Date.now(), title: 'Copy of ' + item.title, app: item.app, time: 'Just now', tone: item.tone });
-          saveRecent(); renderRecent(); toast('Duplicated');
-        } else {
-          recentItems = recentItems.filter(function (r) { return r.id !== item.id; });
-          saveRecent(); renderRecent(); toast('Deleted');
-        }
-      });
-    });
-    var closeBtn = sheetBody.querySelector('[data-recent-close]');
-    if (closeBtn) closeBtn.addEventListener('click', closeSheet);
-  }
-
-  $('viewGrid').addEventListener('click', function () {
-    recentView = 'grid'; setVal('_recentView', 'grid')
-    renderRecent(); buzz('selection');
-  });
-  $('viewList').addEventListener('click', function () {
-    recentView = 'list'; setVal('_recentView', 'list')
-    renderRecent(); buzz('selection');
-  });
-
   /* ---------- Settings screen ---------- */
   var settingsList = $('settingsList');
   var settingsSearch = $('settingsSearch');
@@ -718,45 +517,30 @@
   var segmentWrap = $('segmentWrap');
   var segmentRail = $('segmentRail');
   var sectionMeta = $('sectionMeta');
-  var SHORT_LABELS = ['Appearance', 'Chat defaults', 'Editor', 'Export', 'Call engine', 'Automation', 'Ringtone', 'Haptics', 'Privacy', 'Notifications', 'Accessibility', 'Language', 'Data', 'Diagnostics', 'About'];
-  var SECTION_DESCS = [
-    'Make Escape feel comfortable to use.',
-    'Set the starting point for new conversations.',
-    'Control how conversations are created and edited.',
-    'Choose how finished screens leave the app.',
-    'Configure the incoming call engine and its defaults.',
-    'Give shortcuts and external tools a way in.',
-    'Pick how a call sounds and feels when it rings.',
-    'Tune taps, buzzes and feedback.',
-    'Keep your work private on this device.',
-    'Decide which alerts Escape may show.',
-    'Make the interface easier to read and use.',
-    'Set language, time and date formats.',
-    'Manage local storage, backups and reset.',
-    'Check engine health and collect reports.',
-    'Version, device details, updates and credits.'
-  ];
-  var activeSection = -1;
   var SETTINGS_GROUPS = [
-    { title: 'Appearance', secs: [0, 10, 11] },
-    { title: 'Calls', secs: [4, 6, 7, 5] },
-    { title: 'Privacy and data', secs: [1, 2, 3, 8, 9, 12, 13] },
-    { title: 'About', secs: [14] }
+    { title: 'General & Display', desc: 'Theme, reading, language and feedback.', secs: [0, 10, 11, 9, 7] },
+    { title: 'Call Engine', desc: 'Calls, sound and automation.', secs: [4, 6, 5] },
+    { title: 'Chats & Export', desc: 'New chats, editing and image export.', secs: [1, 2, 3] },
+    { title: 'Privacy & Data', desc: 'Lock, storage, backups and diagnostics.', secs: [8, 12, 13] },
+    { title: 'About', desc: 'Version, updates and credits.', secs: [14] }
   ];
-  var CHEV_RIGHT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  var activeGroup = 0;
+  var savedGroup = parseInt(getVal('_settingsGroup') || '0', 10);
+  if (savedGroup >= 0 && savedGroup < SETTINGS_GROUPS.length) activeGroup = savedGroup;
 
   function itemHTML(it) {
     return '<div class="set-item"><div class="set-text"><strong>' + esc(it.title) + '</strong><span>' + esc(it.desc) + '</span></div>' + controlHTML(it) + '</div>';
   }
 
   function renderSegments() {
-    segmentRail.innerHTML = SECTIONS.map(function (sec, i) {
-      return '<button class="segment-chip ' + (i === activeSection ? 'is-on' : '') + '" role="tab" aria-selected="' + (i === activeSection ? 'true' : 'false') + '" aria-pressed="' + (i === activeSection ? 'true' : 'false') + '" data-sec="' + i + '">' + esc(SHORT_LABELS[i] || sec.title) + '</button>';
+    segmentRail.innerHTML = SETTINGS_GROUPS.map(function (g, i) {
+      return '<button class="segment-chip ' + (i === activeGroup ? 'is-on' : '') + '" role="tab" aria-selected="' + (i === activeGroup ? 'true' : 'false') + '" data-group="' + i + '">' + esc(g.title) + '</button>';
     }).join('');
     segmentRail.querySelectorAll('.segment-chip').forEach(function (chip) {
       chip.addEventListener('click', function () {
-        activeSection = parseInt(chip.dataset.sec, 10);
-        setVal('_settingsSection', String(activeSection))
+        activeGroup = parseInt(chip.dataset.group, 10);
+        setVal('_settingsGroup', String(activeGroup));
+        segmentRail.querySelectorAll('.segment-chip').forEach(function (c) { c.classList.toggle('is-on', c === chip); c.setAttribute('aria-selected', c === chip ? 'true' : 'false'); });
         renderSettings(settingsSearch.value);
         screens.settings.scrollTop = 0;
         centerActiveChip(getVal('motion') === 'Reduced' ? 'auto' : 'smooth');
@@ -771,24 +555,21 @@
     if (!on) return;
     var left = on.offsetLeft - (segmentRail.clientWidth - on.offsetWidth) / 2;
     left = Math.max(0, left);
-    if (behavior === 'auto') segmentRail.scrollLeft = left;
+    if (behavior === 'auto' || typeof segmentRail.scrollTo !== 'function') segmentRail.scrollLeft = left;
     else segmentRail.scrollTo({ left: left, behavior: behavior });
   }
 
-  function renderSettingsIndex() {
-    return SETTINGS_GROUPS.map(function (g) {
-      return '<section class="set-group"><p class="set-group-title">' + esc(g.title) + '</p>' +
-        g.secs.map(function (i) {
-          var sec = SECTIONS[i];
-          return '<button type="button" class="settings-row" data-open-section="' + i + '"><span>' + esc(sec.title) + '</span>' + CHEV_RIGHT + '</button>';
-        }).join('') + '</section>';
+  function groupSectionsHTML(group) {
+    return group.secs.map(function (i) {
+      var sec = SECTIONS[i];
+      return '<section class="set-section"><h3 class="set-section-title">' + esc(sec.title) + '</h3>' + sec.items.map(itemHTML).join('') + '</section>';
     }).join('');
   }
 
   function renderSettings(filter) {
     var q = (filter || '').trim().toLowerCase();
     var html = '';
-    segmentWrap.hidden = true;
+    segmentWrap.hidden = !!q;
     if (q) {
       sectionMeta.hidden = true;
       SECTIONS.forEach(function (sec) {
@@ -799,31 +580,19 @@
         html += '<section class="set-section"><h3 class="set-section-title">' + esc(sec.title) + '</h3>' + items.map(itemHTML).join('') + '</section>';
       });
       if (!html) html = '<p class="set-empty">No setting matches "' + esc(filter) + '".</p>';
-    } else if (activeSection < 0) {
-      sectionMeta.hidden = true;
-      html = renderSettingsIndex();
     } else {
+      var group = SETTINGS_GROUPS[activeGroup];
       sectionMeta.hidden = false;
-      var sec = SECTIONS[activeSection];
-      sectionMeta.innerHTML = '<button type="button" class="icon-btn back" id="settingsBack" aria-label="Back">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>' +
-        '<div class="set-page-head"><h2 class="section-title" tabindex="-1">' + esc(sec.title) + '</h2><p class="section-desc">' + esc(SECTION_DESCS[activeSection] || '') + '</p></div>';
-      html = '<section class="set-section">' + sec.items.map(itemHTML).join('') + '</section>';
-      if (activeSection === 5 && getVal('autoHistory') !== false) {
+      sectionMeta.innerHTML = '<div class="set-page-head"><h2 class="section-title" tabindex="-1">' + esc(group.title) + '</h2><p class="section-desc">' + esc(group.desc) + '</p></div>';
+      html = groupSectionsHTML(group);
+      if (group.secs.indexOf(5) !== -1 && getVal('autoHistory') !== false) {
         html += '<section class="set-section"><h3 class="set-section-title">Recent trigger attempts</h3><div id="autoHistoryPanel" class="auto-history"></div></section>';
       }
     }
     settingsList.innerHTML = html;
-    if (activeSection === 5 && !q) renderAutoHistory();
+    if (!q && SETTINGS_GROUPS[activeGroup].secs.indexOf(5) !== -1) renderAutoHistory();
   }
-  sectionMeta.addEventListener('click', function (e) {
-    if (!e.target.closest('#settingsBack')) return;
-    activeSection = -1;
-    if (settingsSearch.value) settingsSearch.value = '';
-    renderSettings('');
-    screens.settings.scrollTop = 0;
-    buzz('selection');
-  });
+  renderSegments();
 
   function historyRows(list) {
     if (!list || !list.length) return '<p class="set-empty">No trigger attempts yet.</p>';
@@ -871,15 +640,6 @@
   settingsList.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
-    if (t.dataset.openSection) {
-      activeSection = parseInt(t.dataset.openSection, 10);
-      renderSettings('');
-      screens.settings.scrollTop = 0;
-      var h = sectionMeta.querySelector('h2');
-      if (h) h.focus();
-      buzz('selection');
-      return;
-    }
     if (t.dataset.toggle) {
       var k = t.dataset.toggle;
       settingsState[k] = !settingsState[k];
@@ -953,7 +713,7 @@
     Object.keys(d).forEach(function (k) { if (settingsState[k] === undefined) settingsState[k] = d[k]; });
     if (window.EscapeUI && window.EscapeUI.reloadFromNative) window.EscapeUI.reloadFromNative();
     applySettings();
-    renderRecent();
+    if (window.EscapeUI && window.EscapeUI.renderPresets) window.EscapeUI.renderPresets();
     refreshSettings();
   }
 
@@ -971,16 +731,16 @@
       var r = EN.raw('clearTemp');
       toast(r.ok ? 'Temporary files cleared (' + bytesText(r.freedBytes) + ')' : (r.message || 'Could not clear temporary files'));
     } else if (name === 'clearRecent') {
-      confirmAction('Clear recent edits', 'This empties the Recent edits list on Home. Saved chats are not removed.', 'Clear', function () {
-        recentItems = []; saveRecent(); setVal('_recentClearedAt', Date.now());
+      confirmAction('Clear recent edits', 'This hides older chats from the recent list. Saved chats are not removed.', 'Clear', function () {
+        setVal('_recentClearedAt', Date.now());
         if (window.EscapeUI && window.EscapeUI.clearRecent) window.EscapeUI.clearRecent();
-        renderRecent(); toast('Recent edits cleared');
+        toast('Recent edits cleared');
       });
     } else if (name === 'clearAllData') {
       confirmAction('Clear all local data', 'This removes all chats, images, presets, trigger history and resets every setting on this phone.', 'Clear all', function () {
         var r = EN.req('clearAllData', { resetSettings: true });
         if (!r.ok) { toast(r.message || 'Could not clear local data'); return; }
-        recentItems = []; saveRecent(); settingsState = defaults(); applySettings();
+        settingsState = defaults(); applySettings();
         reloadAllFromNative(); toast('All local data cleared');
       });
     } else if (name === 'privacyInfo') {
@@ -1011,7 +771,7 @@
       confirmAction('Delete all data', 'This removes every chat, image, preset, trigger history and resets all settings. This cannot be undone.', 'Delete all', function () {
         var r2 = EN.req('clearAllData', { resetSettings: true });
         if (!r2.ok) { toast(r2.message || 'Could not delete data'); return; }
-        recentItems = []; saveRecent(); settingsState = defaults(); applySettings();
+        settingsState = defaults(); applySettings();
         reloadAllFromNative(); toast('All data deleted');
       });
     } else if (name === 'engineHealth') {
@@ -1043,7 +803,7 @@
       if (window.EscapeTour) window.EscapeTour.start();
       else toast('Tour is not ready');
     } else if (name === 'whatsNew') {
-      openSheet("What's new", '<p class="sheet-note"><b>Escape 2.0</b><br>Quick tour for new users, replayable from About.<br>New About section with build details and in-app updates.<br>Fresh Reddit, ChatGPT, Claude, Gemini, Grok and Perplexity icons.<br>New startup logo animation, and Escape now always opens on Home.<br><br><b>Escape 1.0</b><br>Full chat editor with 15 chat styles, images, replies, stickers, reactions, system messages, call records, group chats and undo/redo.<br>Local autosave, backups, gallery export with PNG, JPEG and WebP, and real incoming calls through Android Telecom.</p><button class="sheet-close">Done</button>');
+      openSheet("What's new", '<p class="sheet-note"><b>Escape 2.1</b><br>New three-tab shell: Escape Call, Chats and Settings.<br>Escape Call now combines one-tap presets with the custom call form.<br>Chats Studio with search, Messaging and AI filters, grid or list, duplicate and delete.<br>15-skin picker in two groups, with the same real brand icons.<br>Settings grouped into five clean sections, with a new dark, light or system theme.<br><br><b>Escape 2.0</b><br>Quick tour for new users, replayable from About.<br>Fresh Reddit, ChatGPT, Claude, Gemini, Grok and Perplexity icons.<br><br><b>Escape 1.0</b><br>Full chat editor with 15 chat styles, images, replies, stickers, reactions, system messages, call records, group chats and undo/redo.<br>Local autosave, backups, gallery export with PNG, JPEG and WebP, and real incoming calls through Android Telecom.</p><button class="sheet-close">Done</button>');
       var wc = sheetBody.querySelector('.sheet-close'); if (wc) wc.addEventListener('click', closeSheet);
     } else if (name === 'licences') {
       openSheet('Open-source licences', '<p class="sheet-note">Escape is licensed under GPLv3. The fake call engine adapts DDOneApps/Phony, licensed under GPLv3. Copyright and licence notices stay with the source.<br><br>Typefaces: Manrope, Inter, Outfit and Source Serif 4, under the SIL Open Font License.</p><button class="sheet-close">Done</button>');
@@ -1053,20 +813,19 @@
   }
 
   /* ---------- Navigation ---------- */
-  $('settingsBtn').addEventListener('click', function () {
-    activeSection = -1;
+  $('navCall').addEventListener('click', function () {
+    buzz('button');
+    showScreen('call');
+    if (window.EscapeUI && window.EscapeUI.renderPresets) window.EscapeUI.renderPresets();
+    refreshCallAccount();
+  });
+  $('navChats').addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openChats(); });
+  $('navSettings').addEventListener('click', function () {
+    buzz('button');
     if (settingsSearch.value) settingsSearch.value = '';
     refreshSettings();
     showScreen('settings');
-    buzz('button');
   });
-  var heroCtaEl = $('heroCta');
-  if (heroCtaEl) heroCtaEl.addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openPicker('new', 'home'); });
-  $('navCall').addEventListener('click', function () { buzz('button'); showScreen('call'); });
-  $('navHome').addEventListener('click', function () { buzz('selection'); showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); });
-  $('navCreate').addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openPicker('new', 'home'); });
-  $('navChats').addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openChats(); });
-  $('navPresets').addEventListener('click', function () { buzz('button'); if (window.EscapeUI) window.EscapeUI.openPresets(); });
   $('callHistoryBtn').addEventListener('click', function () { buzz('button'); openHistorySheet(); });
   $('savePresetBtn').addEventListener('click', function () {
     if (!window.EscapeUI) return;
@@ -1075,20 +834,13 @@
   });
   function settingsBack() {
     if (settingsSearch.value) { settingsSearch.value = ''; renderSettings(''); screens.settings.scrollTop = 0; return true; }
-    if (activeSection >= 0) { activeSection = -1; renderSettings(''); screens.settings.scrollTop = 0; return true; }
     return false;
   }
-  document.querySelectorAll('[data-back]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (b.id === 'settingsRootBack' && screens.settings.classList.contains('active') && settingsBack()) { buzz('selection'); return; }
-      showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent();
-    });
-  });
   sheetBackdrop.addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!sheet.hidden) closeSheet();
-    else if (screens.settings.classList.contains('active')) showScreen('home');
+    else if (screens.settings.classList.contains('active') || screens.chats.classList.contains('active')) showScreen('call');
   });
 
   /* ---------- Call setup (real Android Telecom flow) ---------- */
@@ -1318,25 +1070,40 @@
     el.textContent = text || '';
     el.hidden = !text;
   }
+  function syncTelecomPill(state) {
+    var text = $('telecomText');
+    var dot = $('telecomDot');
+    if (!text || !dot) return;
+    dot.classList.remove('is-warn', 'is-off');
+    if (state === 'ready') { text.textContent = 'Ready'; }
+    else if (state === 'setup') { text.textContent = 'Setup'; dot.classList.add('is-warn'); }
+    else if (state === 'off') { text.textContent = 'Calls off'; dot.classList.add('is-off'); }
+    else if (state === 'checking') { text.textContent = 'Checking'; dot.classList.add('is-warn'); }
+    else { text.textContent = 'App only'; dot.classList.add('is-off'); }
+  }
   function refreshCallAccount() {
     if (!EN.available()) {
       $('callAccountBox').hidden = true;
       syncCallStatus('Open this screen in the app.');
       if ($('callForm')) $('callForm').hidden = true;
+      syncTelecomPill('off');
       syncPreviewCallButton();
       return;
     }
     if (getVal('callEngine') === false) {
       $('callAccountBox').hidden = true;
       syncCallStatus('Call engine is off in Settings. Turn it on to start a call.');
+      syncTelecomPill('off');
       syncPreviewCallButton();
       return;
     }
+    syncTelecomPill('checking');
     var st = EN.raw('getCallEngineStatus');
-    if (!st.ok) { syncCallStatus(st.message || 'Could not read call engine status.'); return; }
+    if (!st.ok) { syncCallStatus(st.message || 'Could not read call engine status.'); syncTelecomPill('checking'); return; }
     accountStatus = st;
     var status = st.accountStatus || (st.accountEnabled ? 'enabled' : 'unknown');
     var enabled = status === 'enabled';
+    syncTelecomPill(enabled ? 'ready' : 'setup');
     $('callAccountBox').hidden = status !== 'disabled';
     if (enabled) syncCallStatus('');
     else if (status === 'disabled') syncCallStatus('Escape calls account is registered but not enabled yet. Turn it on in phone settings.');
@@ -1484,8 +1251,8 @@
   window.EscapeEvents.on('appUnlocked', function () { refreshCallAccount(); });
   window.EscapeEvents.on('triggerDenied', function (ev) { toast(ev.message || 'This trigger is off in Settings'); });
   window.EscapeEvents.on('openChatPicker', function () {
-    showScreen('home');
-    if (window.EscapeUI) window.EscapeUI.openPicker('new', 'home');
+    showScreen('chats');
+    if (window.EscapeUI) window.EscapeUI.openPicker('new', 'chats');
   });
   window.EscapeEvents.on('triggerRequested', function (ev) {
     if (getVal('callEngine') === false) { toast('Call engine is off in Settings'); return; }
@@ -1568,7 +1335,7 @@
     buzz: buzz,
     getVal: getVal,
     setVal: function (k, v) { settingsState[k] = v; saveSettings(); applySettings(); },
-    refreshRecent: function () { renderRecent(); },
+    refreshRecent: function () {},
     startCall: function (name, number, sec, photo, source) {
       nameInput.value = name || '';
       numberInput.value = number || '';
@@ -1591,14 +1358,14 @@
     if (!countdown.hidden) { cancelCountdown(); toast('Countdown cancelled'); return true; }
     if (screens.settings.classList.contains('active')) {
       if (settingsBack()) return true;
-      showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); return true;
+      showScreen('call'); return true;
     }
-    if (screens.call.classList.contains('active') || screens.presets.classList.contains('active') || screens.chats.classList.contains('active')) {
-      showScreen('home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); return true;
+    if (screens.chats.classList.contains('active')) {
+      showScreen('call'); return true;
     }
     if (screens.picker.classList.contains('active')) {
       if (window.EscapeUI && window.EscapeUI.pickerMode === 'switch') { window.EscapeUI.openEditor(window.EscapeUI.currentId); }
-      else { showScreen(window.EscapeUI ? (window.EscapeUI.pickerReturn || 'home') : 'home'); if (window.EscapeUI) window.EscapeUI.renderRecent(); }
+      else { showScreen(window.EscapeUI ? (window.EscapeUI.pickerReturn || 'chats') : 'chats'); }
       return true;
     }
     if (screens.export.classList.contains('active')) { if (window.EscapeUI) window.EscapeUI.openEditor(window.EscapeUI.currentId); return true; }
@@ -1610,9 +1377,15 @@
   window.addEventListener('focus', function () { refreshCallAccount(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshCallAccount(); });
   applySettings();
-  renderRecent();
+  if (window.matchMedia) {
+    var scheme = window.matchMedia('(prefers-color-scheme: light)');
+    var onScheme = function () { applySettings(); };
+    if (scheme.addEventListener) scheme.addEventListener('change', onScheme);
+    else if (scheme.addListener) scheme.addListener(onScheme);
+  }
   if (window.EscapeUI && window.EscapeUI.init) window.EscapeUI.init();
   renderSettings('');
+  if (window.EscapeUI && window.EscapeUI.renderPresets) window.EscapeUI.renderPresets();
   syncCallOptionUI();
   syncPreviewCallButton();
   updateCountdownRing(0, 1);

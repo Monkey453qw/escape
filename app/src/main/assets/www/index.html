@@ -1,16 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070B12">
+<meta name="theme-color" content="#000000">
 <title>Escape</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="components.css">
 <link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="flagship.css">
 <link rel="stylesheet" href="tour.css">
 </head>
 <body>
@@ -32,265 +33,179 @@
               <path pathLength="1" d="M96.6 23.4 C101.6 17.2 112.4 19.2 112.4 26.6 C112.4 34 102 35 96.6 31"/>
               <path pathLength="1" d="M132.6 26 C131.6 20 126 17.4 121.8 19.6 C116.6 22.3 116.4 30 121.6 32.6 C125.6 34.4 130 33.2 132 30.8"/>
             </g>
-            <circle cx="145" cy="33.5" r="4.6" fill="#80AFFF"/>
+            <circle cx="145" cy="33.5" r="4.6" fill="#3B82F6"/>
           </svg>
         </div>
         <p class="splash-by">made by Vishesh</p>
       </div>
     </div>
 
-    <!-- HOME -->
-    <div class="screen active" id="screen-home">
+    <!-- ==================== ESCAPE CALL (presets + custom call) ==================== -->
+    <div class="screen active" id="screen-call">
       <header class="topbar">
-        <div class="brand-wrap">
-        <div class="wordmark" aria-label="escape">
-          <svg viewBox="0 0 152 44" role="img" aria-hidden="true">
-            <g fill="none" stroke="#F5F1E8" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 26 C20 20 14.5 17.4 10.2 19.6 C5 22.3 4.8 30 10 32.6 C14 34.4 18.4 33.2 20.4 30.8"/>
-              <path d="M43.5 20.4 C40 16.4 31 16.8 30.6 21.6 C30.2 26.8 43.8 24.6 43.4 30.8 C43 36 32.4 36 27.4 31.8"/>
-              <path d="M66.6 21.4 C63 16.6 53.2 17.2 52 24.8 C51 32.6 60 35.6 66.6 31.2"/>
-              <path d="M88.4 22.2 C84.6 16.8 73.8 17.8 73.2 25.6 C72.6 33.6 82.8 35 88.2 29.4"/>
-              <path d="M88.4 18.6 L88.8 34"/>
-              <path d="M96.5 19 L96.5 42.5"/>
-              <path d="M96.6 23.4 C101.6 17.2 112.4 19.2 112.4 26.6 C112.4 34 102 35 96.6 31"/>
-              <path d="M132.6 26 C131.6 20 126 17.4 121.8 19.6 C116.6 22.3 116.4 30 121.6 32.6 C125.6 34.4 130 33.2 132 30.8"/>
-            </g>
-            <circle cx="145" cy="33.5" r="4.6" fill="#78AAFF"/>
-          </svg>
-        </div>
-        <p class="byline">made by Vishesh</p>
-        </div>
-        <button class="icon-btn" id="settingsBtn" aria-label="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
-        </button>
-      </header>
-
-      <article class="hero" id="heroCard">
-        <svg class="hero-art" viewBox="0 0 390 436" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <linearGradient id="bgGrad" x1="0" y1="0" x2="0.8" y2="1">
-              <stop offset="0" stop-color="#162B46"/>
-              <stop offset="0.55" stop-color="#0C192B"/>
-              <stop offset="1" stop-color="#08121F"/>
-            </linearGradient>
-            <linearGradient id="cardGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#17304E"/>
-              <stop offset="1" stop-color="#0B1829"/>
-            </linearGradient>
-            <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0.12" stop-color="#07101C" stop-opacity="0"/>
-              <stop offset="1" stop-color="#07101C" stop-opacity=".97"/>
-            </linearGradient>
-            <filter id="grain">
-              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
-              <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.5 0"/>
-            </filter>
-          </defs>
-          <rect width="390" height="436" fill="url(#bgGrad)"/>
-          <ellipse cx="318" cy="86" rx="130" ry="90" fill="#4E86DE" opacity=".16"/>
-
-          <g transform="rotate(-4 104 96)">
-            <rect x="26" y="42" width="152" height="88" rx="22" fill="url(#cardGrad)" stroke="#365780" stroke-width="1"/>
-            <rect x="42" y="60" width="92" height="9" rx="4.5" fill="#B7CBE4" opacity=".7"/>
-            <rect x="42" y="77" width="116" height="8" rx="4" fill="#7E9DBF" opacity=".6"/>
-            <rect x="42" y="93" width="68" height="8" rx="4" fill="#7E9DBF" opacity=".42"/>
-            <circle cx="152" cy="112" r="7" fill="#80AFFF"/>
-          </g>
-          <g transform="rotate(3 126 164)">
-            <rect x="54" y="142" width="118" height="42" rx="18" fill="#1C3B5B" stroke="#3E6594" stroke-width="1"/>
-            <rect x="70" y="157" width="70" height="7" rx="3.5" fill="#D2E0F2" opacity=".8"/>
-            <rect x="70" y="169" width="42" height="7" rx="3.5" fill="#93B1D3" opacity=".65"/>
-          </g>
-
-          <g transform="rotate(6 288 136)">
-            <rect x="216" y="52" width="146" height="164" rx="24" fill="url(#cardGrad)" stroke="#4D709C" stroke-width="1.2"/>
-            <circle cx="289" cy="96" r="23" fill="#1E3A5A" stroke="#6F94C2" stroke-width="1"/>
-            <circle cx="289" cy="90" r="7" fill="#A3BDE0"/>
-            <path d="M276 108c3-6 8-9 13-9s10 3 13 9" fill="none" stroke="#A3BDE0" stroke-width="2.2" stroke-linecap="round"/>
-            <rect x="254" y="130" width="70" height="8" rx="4" fill="#E1EAF5" opacity=".9"/>
-            <rect x="267" y="145" width="44" height="6" rx="3" fill="#8FA9C9" opacity=".75"/>
-            <circle cx="267" cy="180" r="11" fill="#D9453A"/>
-            <rect x="262" y="178.8" width="10" height="2.6" rx="1.3" fill="#fff"/>
-            <circle cx="311" cy="180" r="11" fill="#2FA35B"/>
-            <g transform="translate(305 173) scale(.5)" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6.6 3.8 9 3.4c.7-.1 1.3.3 1.5 1l1 3.1c.2.6 0 1.2-.5 1.6L9.6 10c1 2 2.4 3.4 4.4 4.4l.9-1.4c.4-.5 1-.7 1.6-.5l3.1 1c.7.2 1.1.8 1 1.5l-.4 2.4c-.1.7-.7 1.2-1.4 1.2C10.4 18.6 4.4 12.6 4.4 4.2c0-.2.1-.4.2-.4Z"/>
-            </g>
-          </g>
-
-          <rect width="390" height="436" filter="url(#grain)" opacity=".14"/>
-          <rect y="150" width="390" height="286" fill="url(#fade)"/>
-        </svg>
-        <div class="hero-copy">
-          <span class="eyebrow">Make your exit</span>
-          <h1 tabindex="-1">A conversation<br>when you need one.</h1>
-          <p class="hero-sub">Create realistic chats and incoming calls, right on your phone.</p>
-        </div>
-      </article>
-
-      <p class="privacy-line">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6v5.4c0 4.3 2.9 7.6 7 9.1 4.1-1.5 7-4.8 7-9.1V6l-7-2.5Z"/><path d="m9 12 2.2 2.2L15 10.4"/></svg>
-        On-device · No account required
-      </p>
-
-      <section class="recent" aria-label="Recent edits">
-        <div class="recent-head">
-          <div>
-            <h2>Recent</h2>
-            <p>Saved on this device</p>
-          </div>
-          <div class="view-toggle" role="group" aria-label="Layout">
-            <button class="view-btn is-on" id="viewGrid" aria-label="Grid view" aria-pressed="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
-            </button>
-            <button class="view-btn" id="viewList" aria-label="List view" aria-pressed="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg>
-            </button>
+        <div class="topbar-left">
+          <div class="wordmark-wrap">
+            <div class="wordmark" aria-label="escape">
+              <svg viewBox="0 0 152 44" role="img" aria-hidden="true">
+                <g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 26 C20 20 14.5 17.4 10.2 19.6 C5 22.3 4.8 30 10 32.6 C14 34.4 18.4 33.2 20.4 30.8"/>
+                  <path d="M43.5 20.4 C40 16.4 31 16.8 30.6 21.6 C30.2 26.8 43.8 24.6 43.4 30.8 C43 36 32.4 36 27.4 31.8"/>
+                  <path d="M66.6 21.4 C63 16.6 53.2 17.2 52 24.8 C51 32.6 60 35.6 66.6 31.2"/>
+                  <path d="M88.4 22.2 C84.6 16.8 73.8 17.8 73.2 25.6 C72.6 33.6 82.8 35 88.2 29.4"/>
+                  <path d="M88.4 18.6 L88.8 34"/>
+                  <path d="M96.5 19 L96.5 42.5"/>
+                  <path d="M96.6 23.4 C101.6 17.2 112.4 19.2 112.4 26.6 C112.4 34 102 35 96.6 31"/>
+                  <path d="M132.6 26 C131.6 20 126 17.4 121.8 19.6 C116.6 22.3 116.4 30 121.6 32.6 C125.6 34.4 130 33.2 132 30.8"/>
+                </g>
+                <circle cx="145" cy="33.5" r="4.6" fill="currentColor"/>
+              </svg>
+            </div>
+            <span class="wordmark-ver" id="appVersionPill">v2.1</span>
           </div>
         </div>
-        <div class="recent-grid" id="recentGrid"></div>
-      </section>
-    </div>
-
-    <!-- SETTINGS -->
-    <div class="screen" id="screen-settings">
-      <div class="settings-body">
-        <div class="settings-head">
-          <button class="icon-btn back" data-back aria-label="Back" id="settingsRootBack">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+        <div class="topbar-right">
+          <button type="button" class="status-pill" id="telecomPill" aria-label="Calling account status">
+            <span class="status-dot" id="telecomDot"></span>
+            <span id="telecomText">Checking</span>
           </button>
-          <h2 class="big-title" tabindex="-1">Settings</h2>
         </div>
-        <label class="search-wrap">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <input id="settingsSearch" type="search" autocomplete="off" placeholder="Find a setting" aria-label="Search settings">
-        </label>
-        <div class="segment-wrap" id="segmentWrap">
-          <div class="segment-rail" id="segmentRail" role="tablist" aria-label="Settings sections"></div>
-        </div>
-        <div class="section-meta" id="sectionMeta"></div>
-        <div id="settingsList"></div>
-        <p class="settings-foot">Escape 2.0 · made by Vishesh</p>
-      </div>
-    </div>
-
-    <!-- CALL SETUP -->
-    <div class="screen" id="screen-call">
-      <header class="screen-head">
-        <button class="icon-btn back" data-back aria-label="Back">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
-        </button>
-        
       </header>
-      <div class="call-body">
-        <h2 class="big-title" tabindex="-1">Incoming call</h2>
-        <p class="sub">Choose who is calling and when the phone should ring.</p>
-        <div id="callAccountBox" class="call-account" hidden>
-          <strong>Turn on Escape calls</strong>
-          <p>Escape needs its calling account enabled in phone settings. You do not need to make Escape your default dialer.</p>
-          <button type="button" class="primary-btn" id="enableCallsBtn">Enable Escape calls</button>
+
+      <div class="screen-scroll">
+        <div class="callout-banner" id="callAccountBox" hidden>
+          <div>
+            <strong>Turn on Escape calls</strong>
+            <p>Escape needs its calling account enabled in phone settings. You do not need to make Escape your default dialer.</p>
+          </div>
+          <button type="button" class="action-btn-sm" id="enableCallsBtn">Enable</button>
         </div>
         <p class="call-account-status" id="callAccountStatus" hidden></p>
-        <form id="callForm" novalidate>
-          <label class="field">
-            <span class="field-label">Caller name</span>
-            <input id="callerName" name="callerName" type="text" autocomplete="off" placeholder="e.g. Mum" maxlength="40" aria-describedby="callerError">
-            <span class="field-error" id="callerError" hidden>Enter a caller name.</span>
-          </label>
-          <label class="field">
-            <span class="field-label">Caller number · optional</span>
-            <input id="callerNumber" name="callerNumber" type="tel" inputmode="tel" autocomplete="off" placeholder="+91 98••• ••210" maxlength="20">
-            <span class="field-error" id="numberError" hidden>Enter 2 to 19 digits, or leave it blank.</span>
-            <span class="field-hint">Use any number you like, or leave it blank.</span>
-          </label>
-          <div class="field">
-            <span class="field-label">When should it ring?</span>
-            <div class="chips" id="delayChips" role="group" aria-label="Call delay">
-              <button type="button" class="chip" data-sec="5">5 sec</button>
-              <button type="button" class="chip is-on" data-sec="10">10 sec</button>
-              <button type="button" class="chip" data-sec="20">20 sec</button>
-              <button type="button" class="chip" data-sec="30">30 sec</button>
-            </div>
-            <span class="field-hint">The call starts after the selected delay.</span>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-label">One-tap call presets</h2>
+            <button type="button" class="text-action" id="newPresetBtn">+ New preset</button>
           </div>
-          <div class="field">
-            <span class="field-label">Caller photo · optional</span>
-            <div class="call-photo-row">
-              <span class="caller-avatar cs-av" id="callPhotoPrev">?</span>
-              <button type="button" class="msoft" id="callPhotoBtn">Choose photo</button>
-              <button type="button" class="msoft" id="callPhotoClear">Remove</button>
-            </div>
-            <span class="field-hint">Your dialer may not show this photo.</span>
+          <div id="presetsList" class="presets-grid"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-label">Custom incoming call</h2>
+            <button type="button" class="text-action" id="callHistoryBtn">History</button>
           </div>
-          <div class="field">
-            <span class="field-label">Vibrate and ringtone</span>
-            <div class="chips" id="callVibrateChips" role="group" aria-label="Vibrate">
-              <button type="button" class="chip" data-call-vib="true">Vibrate on</button>
-              <button type="button" class="chip" data-call-vib="false">Vibrate off</button>
+          <form id="callForm" class="card field-group" novalidate>
+            <label class="field">
+              <span class="field-label">Caller name</span>
+              <input class="input" id="callerName" name="callerName" type="text" autocomplete="off" placeholder="e.g. Mum" maxlength="40" aria-describedby="callerError">
+              <span class="field-error" id="callerError" hidden>Enter a caller name.</span>
+            </label>
+            <label class="field">
+              <span class="field-label">Caller number <span class="field-opt">Optional</span></span>
+              <input class="input" id="callerNumber" name="callerNumber" type="tel" inputmode="tel" autocomplete="off" placeholder="+91 98••• ••210" maxlength="20">
+              <span class="field-error" id="numberError" hidden>Enter 2 to 19 digits, or leave it blank.</span>
+            </label>
+            <div class="field">
+              <span class="field-label">Delay before ringing</span>
+              <div class="chips" id="delayChips" role="group" aria-label="Call delay">
+                <button type="button" class="chip" data-sec="5">5 sec</button>
+                <button type="button" class="chip is-on" data-sec="10">10 sec</button>
+                <button type="button" class="chip" data-sec="20">20 sec</button>
+                <button type="button" class="chip" data-sec="30">30 sec</button>
+              </div>
             </div>
-            <div class="chips" id="callRingtoneChips" role="group" aria-label="Ringtone">
-              <button type="button" class="chip" data-call-ringtone="System default">System default</button>
-              <button type="button" class="chip" data-call-ringtone="Classic ring">Classic ring</button>
-              <button type="button" class="chip" data-call-ringtone="Soft pulse">Soft pulse</button>
-              <button type="button" class="chip" data-call-ringtone="Silent">Silent</button>
+            <div class="field">
+              <span class="field-label">Caller photo <span class="field-opt">Optional</span></span>
+              <div class="call-photo-row">
+                <span class="caller-avatar cs-av" id="callPhotoPrev">?</span>
+                <button type="button" class="msoft" id="callPhotoBtn">Choose photo</button>
+                <button type="button" class="msoft" id="callPhotoClear">Remove</button>
+              </div>
+              <span class="field-hint">Your dialer may not show this photo.</span>
             </div>
-            <div class="chips" role="group" aria-label="Auto end">
-              <button type="button" class="chip" id="callAutoEnd">Auto-end after 60 sec: off</button>
+            <div class="field">
+              <span class="field-label">Ringtone &amp; behaviour</span>
+              <div class="chips" id="callVibrateChips" role="group" aria-label="Vibrate">
+                <button type="button" class="chip" data-call-vib="true">Vibrate: On</button>
+                <button type="button" class="chip" data-call-vib="false">Vibrate: Off</button>
+              </div>
+              <div class="chips" id="callRingtoneChips" role="group" aria-label="Ringtone">
+                <button type="button" class="chip" data-call-ringtone="System default">System default</button>
+                <button type="button" class="chip" data-call-ringtone="Classic ring">Classic ring</button>
+                <button type="button" class="chip" data-call-ringtone="Soft pulse">Soft pulse</button>
+                <button type="button" class="chip" data-call-ringtone="Silent">Silent</button>
+              </div>
+              <div class="chips" role="group" aria-label="Auto end">
+                <button type="button" class="chip" id="callAutoEnd">Auto-end: Off</button>
+              </div>
             </div>
-          </div>
-          <button type="submit" class="primary-btn" id="previewCallBtn">Start incoming call</button>
-          <button type="button" class="ghost-btn" id="savePresetBtn">Save as preset</button>
-          <button type="button" class="ghost-btn" id="callHistoryBtn">Automation history</button>
-        </form>
+            <button type="submit" class="primary-btn" id="previewCallBtn">Start incoming call</button>
+            <button type="button" class="ghost-btn" id="savePresetBtn">Save current as preset</button>
+          </form>
+        </div>
       </div>
     </div>
 
-
-    <!-- CHATS -->
+    <!-- ==================== CHATS STUDIO ==================== -->
     <div class="screen" id="screen-chats">
-      <div class="topbar">
-        <h2 class="heading-page" tabindex="-1">Chats</h2>
-        <button class="icon-btn" id="chatsNewBtn" aria-label="New chat">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
-        </button>
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" tabindex="-1">Chats</h1>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn-primary btn-inline" id="chatsNewBtn">+ New chat</button>
+        </div>
+      </header>
+      <div class="screen-scroll">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input class="input" id="chatsSearch" type="search" autocomplete="off" placeholder="Search chats or styles..." aria-label="Search chats">
+        </div>
+        <div class="toolbar-row">
+          <div class="seg-control" role="group" aria-label="Filter chats">
+            <button type="button" class="f-chip seg-btn is-on" data-filter="all">All</button>
+            <button type="button" class="f-chip seg-btn" data-filter="apps">Messaging</button>
+            <button type="button" class="f-chip seg-btn" data-filter="ai">AI</button>
+          </div>
+          <div class="seg-control" role="group" aria-label="Layout">
+            <button type="button" class="seg-btn" id="chatsGridBtn" aria-pressed="true" aria-label="Grid view">Grid</button>
+            <button type="button" class="seg-btn" id="chatsListBtn" aria-pressed="false" aria-label="List view">List</button>
+          </div>
+        </div>
+        <div id="chatsList" class="chats-list"></div>
       </div>
-      
-      <label class="search-wrap">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-        <input id="chatsSearch" type="search" autocomplete="off" placeholder="Find a chat" aria-label="Search chats">
-      </label>
-      <div class="filter-chips" role="group" aria-label="Filter chats">
-        <button class="f-chip is-on" data-filter="all">All</button>
-        <button class="f-chip" data-filter="apps">Chat apps</button>
-        <button class="f-chip" data-filter="ai">AI chats</button>
-      </div>
-      <div id="chatsList" class="chats-list"></div>
     </div>
 
-    <!-- PICKER -->
+    <!-- ==================== 15-SKIN PICKER ==================== -->
     <div class="screen" id="screen-picker">
-      <header class="screen-head">
-        <button class="icon-btn back" id="pickerBack" aria-label="Back">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
-        </button>
-        <span class="head-label" id="pickerLabel">New chat</span>
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn back" id="pickerBack" aria-label="Back">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+          </button>
+          <h1 class="page-title" id="pickerLabel">New chat</h1>
+        </div>
       </header>
-      <div class="picker-body">
-        <h2 class="big-title" id="pickerTitle" tabindex="-1">Chat style</h2>
+      <div class="screen-scroll">
+        <h2 class="big-title" id="pickerTitle" tabindex="-1">Choose chat skin</h2>
         <p class="sub" id="pickerSub">Pick the app this chat should look like. You can change it later.</p>
         <div id="pickerGrid"></div>
       </div>
     </div>
 
-    <!-- EDITOR -->
+    <!-- ==================== LIVE CHAT EDITOR ==================== -->
     <div class="screen editor-screen" id="screen-editor">
       <header class="editor-head">
-        <button class="icon-btn back" id="editorBack" aria-label="Back">
+        <button type="button" class="icon-btn back" id="editorBack" aria-label="Back">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
         </button>
-        <div class="editor-title"><strong id="editorTitle" tabindex="-1">Chat</strong><span id="editorSkin">WhatsApp</span></div>
-        <button class="editor-tool" id="editorUndoBtn" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6"/></svg></button>
-        <button class="editor-tool" id="editorRedoBtn" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12h-9a6 6 0 0 0-6 6"/></svg></button>
-        <button class="editor-export" id="editorExportBtn">Export</button>
+        <div class="editor-title">
+          <strong id="editorTitle" tabindex="-1">Chat</strong>
+          <button type="button" class="editor-skin-btn" id="editorSkinSwitch"><span id="editorSkin">WhatsApp</span> ▾</button>
+        </div>
+        <button type="button" class="editor-tool" id="editorUndoBtn" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6"/></svg></button>
+        <button type="button" class="editor-tool" id="editorRedoBtn" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12h-9a6 6 0 0 0-6 6"/></svg></button>
+        <button type="button" class="editor-export" id="editorExportBtn">Export</button>
       </header>
       <div class="editor-stage" id="editorStage">
         <div class="chat-frame" id="chatFrame"></div>
@@ -312,94 +227,87 @@
         </div>
       </section>
       <div class="editor-dock">
-        <button class="ed-act" id="edAddMsg">
+        <button type="button" class="ed-act" id="edAddMsg">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
           <span>Add message</span>
         </button>
-        <button class="ed-act" id="edAddImg">
+        <button type="button" class="ed-act" id="edAddImg">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="8.6" cy="9.8" r="1.5"/><path d="m4 16.5 4.6-4.3 3.2 3 3-2.6 4.7 4.1"/></svg>
           <span>Add image</span>
         </button>
-        <button class="ed-act" id="edDetails">
+        <button type="button" class="ed-act" id="edDetails">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.4"/><path d="M5.2 19.5c.9-3.5 3.5-5.2 6.8-5.2s5.9 1.7 6.8 5.2"/></svg>
           <span>Chat details</span>
         </button>
       </div>
     </div>
 
-    <!-- EXPORT -->
+    <!-- ==================== EXPORT STUDIO ==================== -->
     <div class="screen export-screen" id="screen-export">
-      <header class="screen-head">
-        <button class="icon-btn back" id="exportBack" aria-label="Back">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
-        </button>
-        
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn back" id="exportBack" aria-label="Back">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+          </button>
+          <h1 class="page-title" tabindex="-1">Export</h1>
+        </div>
       </header>
       <div class="export-body">
-        <h2 class="big-title" tabindex="-1">Export</h2>
-        <p class="sub" id="exportSub">Full screen image of this chat</p>
+        <p class="sub" id="exportSub">Full screen image of this chat.</p>
         <div class="export-stage" id="exportStage"><div class="chat-frame" id="exportFrame"></div></div>
-        <div class="filter-chips export-format" role="group" aria-label="Image format">
-          <button class="f-chip is-on" data-fmt="png">PNG</button>
-          <button class="f-chip" data-fmt="jpeg">JPEG</button>
-          <button class="f-chip" data-fmt="webp">WebP</button>
+        <div class="card export-card">
+          <span class="field-label">Format</span>
+          <div class="chips export-format" role="group" aria-label="Image format">
+            <button type="button" class="f-chip chip is-on" data-fmt="png">PNG</button>
+            <button type="button" class="f-chip chip" data-fmt="jpeg">JPEG</button>
+            <button type="button" class="f-chip chip" data-fmt="webp">WebP</button>
+          </div>
+          <p class="export-meta" id="exportMeta"></p>
+          <button type="button" class="primary-btn" id="exportSaveBtn">Save to gallery</button>
+          <button type="button" class="btn-secondary" id="exportShareBtn">Share</button>
         </div>
-        <p class="export-meta" id="exportMeta"></p>
-        <button class="primary-btn" id="exportSaveBtn">Save image</button>
-        <button class="ghost-btn" id="exportShareBtn">Share</button>
       </div>
     </div>
 
-    <!-- PRESETS -->
-    <div class="screen" id="screen-presets">
-      <div class="topbar">
-        <button class="icon-btn" id="newPresetBtn" aria-label="New preset">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
-        </button>
+    <!-- ==================== SETTINGS (5 groups) ==================== -->
+    <div class="screen" id="screen-settings">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" tabindex="-1">Settings</h1>
+        </div>
+      </header>
+      <div class="screen-scroll">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input class="input" id="settingsSearch" type="search" autocomplete="off" placeholder="Find a setting..." aria-label="Search settings">
+        </div>
+        <div class="settings-tabs" id="segmentWrap">
+          <div class="settings-tabs" id="segmentRail" role="tablist" aria-label="Settings groups"></div>
+        </div>
+        <div class="section-meta" id="sectionMeta"></div>
+        <div id="settingsList"></div>
+        <p class="settings-foot">Escape 2.1 · Local-first · Made by Vishesh</p>
       </div>
-      <h2 class="big-title" tabindex="-1">Call presets</h2>
-      <p class="sub">One tap starts the timer. The phone rings with this caller.</p>
-      <div id="presetsList" class="presets-list"></div>
     </div>
 
-    <!-- BOTTOM NAV -->
-    <nav class="bottom-nav" id="bottomNav" aria-label="Main">
-      <button class="nav-btn is-on" id="navHome" aria-label="Home">
-        <span class="nav-icon-slot">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5 12 4.5l7.5 6V19a1.5 1.5 0 0 1-1.5 1.5h-3.5v-5h-5v5H6A1.5 1.5 0 0 1 4.5 19v-8.5Z"/></svg>
-        </span>
-        <span class="nav-label">Home</span>
+    <!-- ==================== 3-DESTINATION BOTTOM NAV ==================== -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
+      <button type="button" class="nav-tab nav-btn is-on" id="navCall" data-nav="call" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.8 9 3.4c.7-.1 1.3.3 1.5 1l1 3.1c.2.6 0 1.2-.5 1.6L9.6 10c1 2 2.4 3.4 4.4 4.4l.9-1.4c.4-.5 1-.7 1.6-.5l3.1 1c.7.2 1.1.8 1 1.5l-.4 2.4c-.1.7-.7 1.2-1.4 1.2C10.4 18.6 4.4 12.6 4.4 4.2c0-.2.1-.4.2-.4Z"/></svg>
+        <span class="nav-label">Escape Call</span>
       </button>
-      <button class="nav-btn" id="navChats" aria-label="Chats">
-        <span class="nav-icon-slot">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a2.5 2.5 0 0 1 2.5 2.5v6.5A2.5 2.5 0 0 1 19 17h-6.5L8 20.5v-3.5H5A2.5 2.5 0 0 1 2.5 14.5V8A2.5 2.5 0 0 1 5 5.5Z"/><path d="M8 10.5h8M8 13.5h5"/></svg>
-        </span>
+      <button type="button" class="nav-tab nav-btn" id="navChats" data-nav="chats">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a2.5 2.5 0 0 1 2.5 2.5v6.5A2.5 2.5 0 0 1 19 17h-6.5L8 20.5v-3.5H5A2.5 2.5 0 0 1 2.5 14.5V8A2.5 2.5 0 0 1 5 5.5Z"/><path d="M8 10.5h8M8 13.5h5"/></svg>
         <span class="nav-label">Chats</span>
       </button>
-      <div class="nav-center-wrap">
-        <button class="nav-center" id="navCreate" aria-label="Create a chat">
-          <span class="nav-icon-slot">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
-          </span>
-        </button>
-        <span class="nav-label">Create</span>
-      </div>
-      <button class="nav-btn" id="navPresets" aria-label="Call presets">
-        <span class="nav-icon-slot">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v14L12 16.5 5.5 20V6A1.5 1.5 0 0 1 7 4.5Z"/></svg>
-        </span>
-        <span class="nav-label">Presets</span>
-      </button>
-      <button class="nav-btn" id="navCall" aria-label="Incoming call">
-        <span class="nav-icon-slot">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.8 9 3.4c.7-.1 1.3.3 1.5 1l1 3.1c.2.6 0 1.2-.5 1.6L9.6 10c1 2 2.4 3.4 4.4 4.4l.9-1.4c.4-.5 1-.7 1.6-.5l3.1 1c.7.2 1.1.8 1 1.5l-.4 2.4c-.1.7-.7 1.2-1.4 1.2C10.4 18.6 4.4 12.6 4.4 4.2c0-.2.1-.4.2-.4Z"/></svg>
-        </span>
-        <span class="nav-label">Call</span>
+      <button type="button" class="nav-tab nav-btn" id="navSettings" data-nav="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <span class="nav-label">Settings</span>
       </button>
     </nav>
 
     <!-- COUNTDOWN -->
-    <div class="countdown" id="countdown" hidden>
+    <div class="countdown overlay-screen" id="countdown" hidden>
       <p class="count-eyebrow" id="countLabel">Ringing in</p>
       <div class="count-ring-wrap">
         <svg class="count-ring" viewBox="0 0 180 180" aria-hidden="true">
