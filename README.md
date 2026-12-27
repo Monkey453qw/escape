@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/hero-brand.webp" alt="Escape icon and wordmark."></p>
+
 # Escape
 
 Escape is a local-first Android 10+ app for getting out of awkward situations.
@@ -5,6 +7,8 @@ It makes realistic fake chat screens and fake incoming calls that show up in
 the phone's real dialer. Chats and call data stay on the phone. No account, no
 cloud, no analytics. Internet access is used only when you check for an update
 and download it from GitHub Releases.
+
+<p align="center"><img src="assets/hero-ui.webp" alt="Escape UI: incoming call setup and new chat screens."></p>
 
 - App name: **Escape**
 - Version: **2.0** (`versionCode` 20)
